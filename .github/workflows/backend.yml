@@ -1,0 +1,74 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar
+        run: dotnet restore backend/OceanEye.slnx
+
+      - name: Compilar
+        run: dotnet build backend/OceanEye.slnx --no-restore -c Release -warnaserror
+
+      - name: Testar
+        run: dotnet test backend/OceanEye.slnx --no-build -c Release --logger "console;verbosity=normal"
+
+  postgis-smoke:
+    # Sobe a API contra um PostGIS de verdade: valida as migrações e a tradução
+    # das consultas espaciais para SQL, que o banco em memória dos testes não cobre.
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: oceaneye
+          POSTGRES_PASSWORD: oceaneye
+          POSTGRES_DB: oceaneye
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U oceaneye"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Subir a API
+        working-directory: backend/src/OceanEye.Api
+        env:
+          Obis__IngestOnStartup: "false"
+        run: |
+          dotnet run -c Release --no-launch-profile --urls http://localhost:5100 > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:5100/health && exit 0
+            sleep 2
+          done
+          cat api.log
+          exit 1
+
+      - name: Consultar os endpoints
+        run: bash backend/scripts/smoke.sh http://localhost:5100
+
+      - name: Log da API
+        if: always()
+        run: cat backend/src/OceanEye.Api/api.log
