@@ -1,0 +1,224 @@
+:root {
+  --font-display: 'Sora', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --surface: rgba(6, 22, 38, 0.86);
+  --surface-solid: #071a2b;
+  --surface-2: rgba(12, 38, 60, 0.9);
+  --line: rgba(130, 210, 255, 0.14);
+  --line-strong: rgba(130, 210, 255, 0.3);
+
+  --text: #e8f6ff;
+  --text-2: #9fbfd4;
+  --text-3: #6b8ba1;
+  --accent: #4fd8ff;
+  --accent-2: #7cf5d6;
+
+  /* Status reservados (IUCN, alertas). Nunca usados como cor de série. */
+  --good: #0aac23;
+  --warning: #f2a600;
+  --serious: #f47230;
+  --critical: #ec4647;
+  --neutral: #8aa0b2;
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #031020;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+a { color: var(--accent); }
+
+button, input, select { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Painel de vidro: fundo quase opaco para o texto nunca disputar com a animação. */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 10px 40px rgba(0, 8, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.mono { font-family: var(--font-mono); }
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 16px;
+  padding: 22px 26px;
+
+  h1 { font-size: 1.7rem; margin-top: 4px; }
+  p { margin: 6px 0 0; color: var(--text-2); max-width: 70ch; line-height: 1.5; }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(12, 38, 60, 0.6);
+  color: var(--text-2);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover { border-color: var(--line-strong); color: var(--text); }
+
+  &[aria-pressed='true'] {
+    background: rgba(79, 216, 255, 0.14);
+    border-color: rgba(79, 216, 255, 0.55);
+    color: var(--text);
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(79, 216, 255, 0.45);
+  background: linear-gradient(180deg, rgba(79, 216, 255, 0.2), rgba(79, 216, 255, 0.08));
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  transition: box-shadow 0.2s, transform 0.2s;
+
+  &:hover { box-shadow: 0 0 20px rgba(79, 216, 255, 0.3); transform: translateY(-1px); }
+  &:disabled { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+
+  &.ghost { background: transparent; border-color: var(--line); }
+}
+
+.input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(2, 12, 22, 0.7);
+  color: var(--text);
+
+  &::placeholder { color: var(--text-3); }
+  &:focus { outline: none; border-color: rgba(79, 216, 255, 0.6); box-shadow: 0 0 0 3px rgba(79, 216, 255, 0.12); }
+}
+
+/* Selo de origem do dado: sempre visível, para nunca confundir real com simulado. */
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+
+  &.obis { color: #7cd3ff; }
+  &.expedition { color: #a6f0c6; }
+  &.simulated { color: #f2c46d; border-style: dashed; }
+}
+
+.skeleton {
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(120, 200, 255, 0.05), rgba(120, 200, 255, 0.14), rgba(120, 200, 255, 0.05));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+.empty, .error-state {
+  padding: 28px;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Leaflet no tema do oceano */
+.leaflet-container {
+  background: #04182a;
+  font-family: var(--font-body);
+}
+
+.leaflet-control-attribution {
+  background: rgba(3, 16, 30, 0.8) !important;
+  color: var(--text-3) !important;
+  font-size: 10px;
+
+  a { color: var(--text-2) !important; }
+}
+
+.leaflet-bar a {
+  background: var(--surface-solid);
+  color: var(--text);
+  border-color: var(--line);
+
+  &:hover { background: #0c2a44; }
+}
+
+.leaflet-tooltip.ocean-tip {
+  background: rgba(4, 20, 36, 0.95);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  font-size: 0.8rem;
+
+  &::before { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

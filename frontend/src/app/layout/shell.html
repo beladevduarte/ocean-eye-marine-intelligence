@@ -1,0 +1,67 @@
+<app-ocean-backdrop />
+
+<div class="frame">
+  <aside class="sidebar panel">
+    <a class="brand" routerLink="/painel" aria-label="Ocean Eye, ir para o painel">
+      <svg class="eye" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <radialGradient id="iris" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#9ff3ff" />
+            <stop offset="55%" stop-color="#1fb6d9" />
+            <stop offset="100%" stop-color="#0a4a6e" />
+          </radialGradient>
+        </defs>
+        <path d="M3 24c6-10 13-15 21-15s15 5 21 15c-6 10-13 15-21 15S9 34 3 24z" fill="none" stroke="currentColor" stroke-width="2" />
+        <circle cx="24" cy="24" r="9" fill="url(#iris)" />
+        <circle class="pupil" cx="24" cy="24" r="3.5" fill="#021018" />
+        <path d="M9 31c4 2 8 3 15 3" stroke="currentColor" stroke-width="1.5" fill="none" opacity=".5" />
+      </svg>
+      <span>
+        <strong>Ocean Eye</strong>
+        <small>Marine Intelligence</small>
+      </span>
+    </a>
+
+    <nav aria-label="Módulos">
+      @for (item of nav; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" class="nav-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+          <span class="nav-label">{{ item.label }}</span>
+          <span class="nav-depth">{{ item.depth }} m</span>
+          @if (item.soon) {
+            <span class="soon">em breve</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-foot">
+      <p>Dados reais do <a href="https://obis.org" target="_blank" rel="noopener">OBIS</a>. Registros de ocorrência são históricos e não indicam onde o animal está agora.</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar panel">
+      <div class="depth-readout" aria-live="polite">
+        <span class="label">Profundidade</span>
+        <span class="value">{{ depth.meters() }}<small> m</small></span>
+        <span class="zone">{{ zone() }}</span>
+      </div>
+      <div class="gauge" aria-hidden="true">
+        <div class="gauge-track">
+          <div class="gauge-fill" [style.width.%]="gaugePosition()"></div>
+          <div class="gauge-marker" [style.left.%]="gaugePosition()"></div>
+        </div>
+        <div class="gauge-ticks"><span>0</span><span>10</span><span>100</span><span>1.000 m</span></div>
+      </div>
+      <div class="status">
+        <span class="pulse" aria-hidden="true"></span>
+        Sistema online
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

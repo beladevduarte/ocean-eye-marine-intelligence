@@ -1,0 +1,272 @@
+:host { display: block; }
+
+.map-stage {
+  position: relative;
+  height: calc(100vh - 140px);
+  min-height: 560px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 60px rgba(0, 8, 20, 0.5);
+}
+
+.map { position: absolute; inset: 0; }
+
+/* Escurece a batimetria clara da Esri para combinar com o fundo do oceano. */
+:host ::ng-deep .ocean-tiles { filter: brightness(0.55) saturate(1.3) hue-rotate(-8deg) contrast(1.1); }
+:host ::ng-deep .ocean-labels { filter: invert(1) brightness(1.6) opacity(0.55); }
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 400;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(2, 10, 20, 0.55));
+}
+
+.filters {
+  position: absolute;
+  z-index: 500;
+  top: 16px;
+  left: 16px;
+  width: 330px;
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+
+  h1 { font-size: 1.2rem; line-height: 1.3; }
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+
+  legend { font-size: 0.78rem; color: var(--text-2); margin-bottom: 8px; }
+}
+
+.families { display: grid; gap: 6px; }
+
+.family {
+  justify-content: flex-start;
+  border-radius: 10px;
+
+  .n { margin-left: auto; font-size: 0.72rem; color: var(--text-3); }
+  &[aria-pressed='false'] { opacity: 0.5; }
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+
+  > span { font-size: 0.78rem; color: var(--text-2); }
+}
+
+select.input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--text-2) 50%), linear-gradient(135deg, var(--text-2) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 32px; }
+
+.years { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+  cursor: pointer;
+
+  input { position: absolute; opacity: 0; }
+
+  .track {
+    flex: none;
+    width: 36px;
+    height: 20px;
+    border-radius: 20px;
+    background: rgba(130, 210, 255, 0.15);
+    position: relative;
+    transition: background 0.2s;
+
+    span {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-2);
+      transition: all 0.2s;
+    }
+  }
+
+  input:checked + .track { background: rgba(79, 216, 255, 0.45); }
+  input:checked + .track span { left: 19px; background: #fff; }
+  input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
+
+.area-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.count {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-2);
+
+  strong { color: var(--accent); font-size: 1rem; }
+  .hint { color: var(--text-3); }
+}
+
+.loading-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: blink 1s infinite;
+}
+
+@keyframes blink { 50% { opacity: 0.2; } }
+
+.detail {
+  position: absolute;
+  z-index: 500;
+  top: 16px;
+  right: 16px;
+  width: 320px;
+  max-height: calc(100% - 90px);
+  overflow: auto;
+  padding: 22px;
+  display: grid;
+  gap: 10px;
+  animation: slide-in 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+
+  h2 { font-size: 1.25rem; }
+  .sci { color: var(--text-2); margin-top: -6px; }
+}
+
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
+
+.close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 1.4rem;
+  cursor: pointer;
+
+  &:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+}
+
+dl {
+  margin: 4px 0;
+  display: grid;
+  gap: 10px;
+
+  div { display: grid; gap: 2px; }
+  dt { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+  dd { margin: 0; font-size: 0.88rem; }
+  small { color: var(--text-3); margin-left: 4px; }
+}
+
+.disclaimer {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(242, 166, 0, 0.07);
+  border: 1px solid rgba(242, 166, 0, 0.25);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-2);
+
+  .source-badge { margin-right: 6px; }
+}
+
+.legend {
+  position: absolute;
+  z-index: 500;
+  right: 60px;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 14px;
+  font-size: 0.75rem;
+  color: var(--text-2);
+  border-radius: 12px;
+
+  > span { display: inline-flex; align-items: center; gap: 6px; }
+}
+
+.cell {
+  width: 14px;
+  height: 10px;
+  background: rgba(79, 216, 255, 0.38);
+  border: 1px solid rgba(79, 216, 255, 0.75);
+}
+
+/* Marcadores: cor E formato por família, para funcionar também para daltônicos. */
+:host ::ng-deep {
+  .mk {
+    display: block;
+    width: 11px;
+    height: 11px;
+    background: var(--c);
+    border: 2px solid rgba(3, 16, 30, 0.9);
+    box-shadow: 0 0 8px var(--c);
+    transition: transform 0.15s;
+    cursor: pointer;
+
+    &:hover { transform: scale(1.6); }
+  }
+
+  .mk.static { display: inline-block; cursor: default; flex: none; &:hover { transform: none; } }
+  .mk-circle { border-radius: 50%; }
+  .mk-square { border-radius: 2px; }
+  .mk-diamond { transform: rotate(45deg) scale(0.9); border-radius: 2px; &:hover { transform: rotate(45deg) scale(1.5); } }
+  .mk-diamond.static:hover { transform: rotate(45deg) scale(0.9); }
+  .mk-triangle {
+    border: 0;
+    width: 13px;
+    height: 12px;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    box-shadow: none;
+    filter: drop-shadow(0 0 4px var(--c));
+  }
+
+  .ping {
+    position: relative;
+    display: block;
+    width: 80px;
+    height: 80px;
+
+    i {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid #7cf5d6;
+      animation: ping 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+      opacity: 0;
+    }
+
+    i:nth-child(2) { animation-delay: 0.8s; }
+    i:nth-child(3) { animation-delay: 1.6s; }
+  }
+
+  .hotspot-cell { transition: fill-opacity 0.2s; }
+  .hotspot-cell:hover { fill-opacity: 0.55; }
+}
+
+@keyframes ping {
+  0% { transform: scale(0.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+@media (max-width: 960px) {
+  .filters { position: relative; width: auto; top: 0; left: 0; margin: 12px; }
+  .detail { width: calc(100% - 32px); }
+  .legend { display: none; }
+}

@@ -1,0 +1,109 @@
+<div class="map-stage">
+  <div #map class="map" aria-label="Mapa de registros de ocorrência"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <aside class="filters panel" aria-label="Filtros do mapa">
+    <span class="eyebrow">Mapa de biodiversidade</span>
+    <h1>Onde cada espécie já foi registrada</h1>
+
+    <fieldset>
+      <legend>Grupos</legend>
+      <div class="families">
+        @for (f of families; track f.id) {
+          <button type="button" class="chip family" [attr.aria-pressed]="activeFamilies().has(f.id)" (click)="toggleFamily(f.id)">
+            <span class="mk mk-{{ f.shape }} static" [style.--c]="f.color" aria-hidden="true"></span>
+            {{ f.label }}
+            <span class="mono n">{{ fmt.formatNumber(counts().get(f.id) ?? 0) }}</span>
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <label class="field">
+      <span>Espécie</span>
+      <select class="input" [ngModel]="speciesId()" (ngModelChange)="speciesId.set($event)">
+        <option [ngValue]="null">Todas as espécies</option>
+        @for (s of species.value(); track s.id) {
+          <option [ngValue]="s.id">{{ s.commonName }} — {{ s.scientificName }}</option>
+        }
+      </select>
+    </label>
+
+    <div class="years">
+      <label class="field">
+        <span>De</span>
+        <input class="input mono" type="number" min="1800" max="2100" placeholder="1900"
+               [value]="fromYear() ?? ''" (change)="fromYear.set(toNumber($any($event.target).value))" />
+      </label>
+      <label class="field">
+        <span>Até</span>
+        <input class="input mono" type="number" min="1800" max="2100" placeholder="2026"
+               [value]="toYear() ?? ''" (change)="toYear.set(toNumber($any($event.target).value))" />
+      </label>
+    </div>
+
+    <label class="switch">
+      <input type="checkbox" [checked]="showHotspots()" (change)="showHotspots.set($any($event.target).checked)" />
+      <span class="track"><span></span></span>
+      Concentração de registros (células de 0,5°)
+    </label>
+
+    <div class="area-actions">
+      <button type="button" class="btn" (click)="searchThisArea()">Buscar nesta área</button>
+      @if (bbox()) {
+        <button type="button" class="btn ghost" (click)="clearArea()">Limpar área</button>
+      }
+    </div>
+
+    <p class="count" aria-live="polite">
+      @if (occurrences.isLoading()) {
+        <span class="loading-dot"></span> Consultando registros…
+      } @else if (occurrences.error()) {
+        API indisponível no momento.
+      } @else {
+        <strong class="mono">{{ fmt.formatNumber(visible().length) }}</strong> registros no mapa
+        @if (atLimit()) {
+          <span class="hint">· limite de 3.000 atingido, aproxime ou filtre</span>
+        }
+      }
+    </p>
+  </aside>
+
+  @if (selected(); as o) {
+    <aside class="detail panel" aria-label="Registro selecionado">
+      <button type="button" class="close" (click)="selected.set(null)" aria-label="Fechar">×</button>
+      <span class="eyebrow">Registro de ocorrência</span>
+      <h2>{{ o.commonName }}</h2>
+      <em class="sci">{{ o.scientificName }}</em>
+      <app-iucn-badge [status]="o.status" />
+
+      <dl>
+        <div><dt>Data da observação</dt><dd>{{ fmt.formatRecordDate(o.eventDate, o.year) }} <small>{{ fmt.yearsAgo(o.year) }}</small></dd></div>
+        <div><dt>Posição</dt><dd class="mono">{{ fmt.formatCoordinate(o.latitude, o.longitude) }}</dd></div>
+        <div><dt>Profundidade</dt><dd>{{ fmt.formatDepth(o.depthMeters) }}</dd></div>
+        @if (o.individualCount) {
+          <div><dt>Indivíduos</dt><dd>{{ o.individualCount }}</dd></div>
+        }
+        <div><dt>Tipo de registro</dt><dd>{{ o.basisOfRecord ?? '—' }}</dd></div>
+        <div><dt>Conjunto de dados</dt><dd>{{ o.datasetName ?? '—' }}</dd></div>
+        @if (o.institution) {
+          <div><dt>Instituição</dt><dd>{{ o.institution }}</dd></div>
+        }
+      </dl>
+
+      <p class="disclaimer">
+        <span class="source-badge" [class]="'source-badge ' + o.source">{{ o.source === 'obis' ? 'OBIS' : 'Expedição' }}</span>
+        Registro histórico. Mostra onde o animal foi visto nessa data, não onde está agora.
+      </p>
+
+      <a class="btn" [routerLink]="['/especies', o.speciesId]">Ver ficha da espécie</a>
+    </aside>
+  }
+
+  <div class="legend panel" aria-label="Legenda">
+    @for (f of families; track f.id) {
+      <span><span class="mk mk-{{ f.shape }} static" [style.--c]="f.color"></span>{{ f.label }}</span>
+    }
+    <span><span class="cell"></span>Mais registros</span>
+  </div>
+</div>
