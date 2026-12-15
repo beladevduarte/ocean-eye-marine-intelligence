@@ -58,14 +58,22 @@ public static class SpeciesEndpoints
 
     private static async Task<IResult> ListAsync(
         OceanEyeDbContext db,
-        SpeciesGroup? group,
+        string? group,
         string? q,
         bool? threatenedOnly,
         CancellationToken ct)
     {
         var query = db.Species.AsNoTracking();
 
-        if (group is not null) query = query.Where(s => s.Group == group);
+        if (!string.IsNullOrWhiteSpace(group))
+        {
+            if (!Enum.TryParse<SpeciesGroup>(group, ignoreCase: true, out var parsed))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["group"] = [$"Grupos aceitos: {string.Join(", ", Enum.GetNames<SpeciesGroup>())}."]
+                });
+            query = query.Where(s => s.Group == parsed);
+        }
         if (threatenedOnly == true) query = query.Where(s => ConservationStatuses.Threatened.Contains(s.Status));
         if (!string.IsNullOrWhiteSpace(q))
         {

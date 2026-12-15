@@ -64,8 +64,8 @@ public static class InsightEndpoints
         if (size is < 0.1 or > 10)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["cellSize"] = ["Use um valor entre 0.1 e 10 graus."] });
 
-        var filtered = OccurrenceEndpoints.Filter(db.Occurrences.AsNoTracking(), query, out var error);
-        if (error is not null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["bbox"] = [error] });
+        var filtered = OccurrenceEndpoints.Filter(db.Occurrences.AsNoTracking(), query, out var errors);
+        if (errors is not null) return Results.ValidationProblem(errors);
 
         var points = await filtered
             .Select(o => new GeoPoint(o.Location.X, o.Location.Y, o.SpeciesId))
@@ -76,8 +76,8 @@ public static class InsightEndpoints
 
     private static async Task<IResult> TrendsAsync([AsParameters] OccurrenceQuery query, OceanEyeDbContext db, CancellationToken ct)
     {
-        var filtered = OccurrenceEndpoints.Filter(db.Occurrences.AsNoTracking(), query, out var error);
-        if (error is not null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["bbox"] = [error] });
+        var filtered = OccurrenceEndpoints.Filter(db.Occurrences.AsNoTracking(), query, out var errors);
+        if (errors is not null) return Results.ValidationProblem(errors);
 
         var years = await filtered
             .Where(o => o.Year != null)

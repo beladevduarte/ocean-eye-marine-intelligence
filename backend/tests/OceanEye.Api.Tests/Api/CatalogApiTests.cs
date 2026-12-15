@@ -136,12 +136,28 @@ public class CatalogApiTests : IClassFixture<OceanEyeApiFactory>
         Assert.Equal(new DateOnly(2023, 6, 15), recent.EventDate);
     }
 
-    [Fact]
-    public async Task Invalid_bounding_box_is_a_validation_error()
+    [Theory]
+    [InlineData("/api/v1/occurrences?bbox=-37,-17,-40,-19")]
+    [InlineData("/api/v1/occurrences?group=kraken")]
+    [InlineData("/api/v1/occurrences?source=satellite")]
+    [InlineData("/api/v1/species?group=kraken")]
+    [InlineData("/api/v1/insights/hotspots?cellSize=50")]
+    public async Task Invalid_filters_are_validation_errors(string url)
     {
-        var response = await _client.GetAsync("/api/v1/occurrences?bbox=-37,-17,-40,-19");
+        var response = await _client.GetAsync(url);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/api/v1/occurrences?group=whale&source=obis")]
+    [InlineData("/api/v1/occurrences?group=SeaTurtle")]
+    [InlineData("/api/v1/species?group=seaTurtle")]
+    public async Task Enum_filters_accept_the_same_casing_the_api_returns(string url)
+    {
+        var response = await _client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

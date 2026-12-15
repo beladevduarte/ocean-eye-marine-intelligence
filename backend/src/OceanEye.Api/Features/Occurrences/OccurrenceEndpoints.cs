@@ -25,11 +25,11 @@ public record OccurrenceDto(
 
 public record OccurrenceQuery(
     int? SpeciesId,
-    SpeciesGroup? Group,
+    string? Group,
     string? Bbox,
     int? FromYear,
     int? ToYear,
-    OccurrenceSource? Source,
+    string? Source,
     int? Limit);
 
 public static class OccurrenceEndpoints
@@ -47,8 +47,8 @@ public static class OccurrenceEndpoints
 
     private static async Task<IResult> ListAsync([AsParameters] OccurrenceQuery query, OceanEyeDbContext db, CancellationToken ct)
     {
-        var filtered = Filter(db.Occurrences.AsNoTracking(), query, out var error);
-        if (error is not null) return Results.ValidationProblem(new Dictionary<string, string[]> { ["bbox"] = [error] });
+        var filtered = Filter(db.Occurrences.AsNoTracking(), query, out var errors);
+        if (errors is not null) return Results.ValidationProblem(errors);
 
         var limit = Math.Clamp(query.Limit ?? 2000, 1, MaxLimit);
 
@@ -65,28 +65,46 @@ public static class OccurrenceEndpoints
         return Results.Ok(items);
     }
 
-    /// <summary>Filtros compartilhados entre o mapa e os indicadores.</summary>
-    public static IQueryable<Occurrence> Filter(IQueryable<Occurrence> source, OccurrenceQuery query, out string? error)
+    /// <summary>Filtros compartilhados entre o mapa e os indicadores. Erros de parâmetro voltam em <paramref name="errors"/>.</summary>
+    public static IQueryable<Occurrence> Filter(
+        IQueryable<Occurrence> source,
+        OccurrenceQuery query,
+        out Dictionary<string, string[]>? errors)
     {
-        error = null;
+        errors = null;
         var q = source;
 
         if (query.SpeciesId is { } speciesId) q = q.Where(o => o.SpeciesId == speciesId);
-        if (query.Group is { } group) q = q.Where(o => o.Species!.Group == group);
-        if (query.Source is { } origin) q = q.Where(o => o.Source == origin);
         if (query.FromYear is { } from) q = q.Where(o => o.Year >= from);
         if (query.ToYear is { } to) q = q.Where(o => o.Year <= to);
 
+        if (!string.IsNullOrWhiteSpace(query.Group))
+        {
+            if (Enum.TryParse<SpeciesGroup>(query.Group, ignoreCase: true, out var group))
+                q = q.Where(o => o.Species!.Group == group);
+            else
+                (errors ??= [])["group"] = [$"Grupos aceitos: {string.Join(", ", Enum.GetNames<SpeciesGroup>())}."];
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Source))
+        {
+            if (Enum.TryParse<OccurrenceSource>(query.Source, ignoreCase: true, out var origin))
+                q = q.Where(o => o.Source == origin);
+            else
+                (errors ??= [])["source"] = ["Use obis ou expedition."];
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Bbox))
         {
-            if (!BoundingBox.TryParse(query.Bbox, out var box))
+            if (BoundingBox.TryParse(query.Bbox, out var box))
             {
-                error = "Use o formato minLon,minLat,maxLon,maxLat com valores em graus.";
-                return q;
+                var envelope = ObisMapper.Geometry.ToGeometry(box.ToEnvelope());
+                q = q.Where(o => o.Location.Intersects(envelope));
             }
-
-            var envelope = ObisMapper.Geometry.ToGeometry(box.ToEnvelope());
-            q = q.Where(o => o.Location.Intersects(envelope));
+            else
+            {
+                (errors ??= [])["bbox"] = ["Use o formato minLon,minLat,maxLon,maxLat com valores em graus."];
+            }
         }
 
         return q;
