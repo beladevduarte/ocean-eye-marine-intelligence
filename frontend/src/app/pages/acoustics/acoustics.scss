@@ -125,7 +125,7 @@
 .canvas-wrap {
   position: relative;
   height: 360px;
-  border-radius: 4px;
+  border-radius: 10px;
   overflow: hidden;
   cursor: crosshair;
   touch-action: none;
@@ -151,7 +151,7 @@
     font-size: 0.64rem;
     font-weight: 600;
     white-space: nowrap;
-    border-radius: 3px 3px 0 0;
+    border-radius: 8px 8px 0 0;
   }
 
   &.hot { background: color-mix(in srgb, var(--c) 28%, transparent); }
@@ -172,7 +172,7 @@
   position: absolute;
   transform: translate(12px, -130%);
   padding: 3px 7px;
-  border-radius: 4px;
+  border-radius: 10px;
   background: rgba(2, 10, 18, 0.9);
   font-size: 0.7rem;
   pointer-events: none;

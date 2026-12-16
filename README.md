@@ -35,6 +35,15 @@ O painel é um corte transversal do mar. A primeira tela mostra o céu e a linha
 
 O fundo é desenhado em canvas: a superfície da água reage ao cursor, o cardume foge do mouse, um clique solta bolhas e, nas zonas escuras, aparecem águas-vivas e bioluminescência. Com `prefers-reduced-motion` ativo o fundo fica parado.
 
+Outras interações:
+
+- **Quem é?** No catálogo, um jogo mostra a foto de uma espécie bem de perto e desfocada; ao responder, a foto se abre inteira com o crédito. Conta acertos e sequência, e aceita as teclas 1 a 4.
+- **Lanterna nos cards:** um facho de luz segue o cursor sobre cada espécie, e a foto acompanha o movimento.
+- **Ordenação** por número de registros, nome ou grau de ameaça.
+- **Foto ampliada** na ficha da espécie, com autor e licença.
+- **Onda ao clicar** em botões, filtros e cards.
+- **Atalhos de teclado:** 1 a 6 levam aos módulos, `/` vai para a busca, `?` mostra todos os atalhos e `Esc` fecha janelas.
+
 | | |
 | --- | --- |
 | ![Descendo pelo painel: gráfico por ano e grupos](docs/screenshots/painel-sonar.png) | ![Fundo do painel: espécies ameaçadas a 1.000 m](docs/screenshots/painel-fundo.png) |

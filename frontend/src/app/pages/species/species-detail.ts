@@ -55,6 +55,11 @@ export class SpeciesDetail {
     const s = this.species.value();
     return s ? photoOf(s.scientificName) : null;
   });
+  private readonly viewer = viewChild<ElementRef<HTMLDialogElement>>('viewer');
+
+  protected openViewer(): void {
+    this.viewer()?.nativeElement.showModal();
+  }
 
   /** Faixa de profundidade em % da coluna desenhada (0 a 2.000 m, escala raiz para caber o raso). */
   protected readonly depthBand = computed(() => {

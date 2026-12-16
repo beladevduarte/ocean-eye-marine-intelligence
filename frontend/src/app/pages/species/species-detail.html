@@ -4,7 +4,10 @@
   <section class="hero panel" [style.--c]="color()">
     <figure class="portrait">
       @if (photo(); as p) {
-        <img [src]="p.large" [alt]="s.commonName + ', foto de ' + p.author" />
+        <button type="button" class="zoom" (click)="openViewer()" aria-label="Ampliar foto">
+          <img [src]="p.large" [alt]="s.commonName + ', foto de ' + p.author" />
+          <span class="zoom-hint">Ampliar</span>
+        </button>
         <figcaption class="photo-credit">Foto: <a [href]="p.page" target="_blank" rel="noopener">{{ p.author }}</a> · {{ p.license }} · iNaturalist</figcaption>
       } @else {
         <app-silhouette [group]="s.group" class="big" />
@@ -22,6 +25,16 @@
       </div>
     </div>
   </section>
+
+  @if (photo(); as p) {
+    <dialog #viewer class="viewer" (click)="$event.target === viewer && viewer.close()" [attr.aria-label]="'Foto ampliada: ' + s.commonName">
+      <img [src]="p.large" [alt]="s.commonName + ', foto de ' + p.author" />
+      <div class="viewer-bar">
+        <span><strong>{{ s.commonName }}</strong> · Foto: <a [href]="p.page" target="_blank" rel="noopener">{{ p.author }}</a> · {{ p.license }}</span>
+        <button type="button" class="btn ghost" (click)="viewer.close()">Fechar</button>
+      </div>
+    </dialog>
+  }
 
   <div class="grid">
     <section class="panel card status">

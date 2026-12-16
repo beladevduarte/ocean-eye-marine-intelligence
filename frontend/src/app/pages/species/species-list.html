@@ -7,8 +7,9 @@
   <label class="search">
     <span class="sr-only">Buscar espécie</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-    <input class="input" type="search" placeholder="Buscar por nome popular ou científico"
+    <input #search class="input" type="search" placeholder="Buscar por nome popular ou científico" aria-keyshortcuts="/"
            [value]="query()" (input)="query.set($any($event.target).value)" />
+    <kbd class="slash mono" aria-hidden="true">/</kbd>
   </label>
 </header>
 
@@ -20,22 +21,38 @@
     </button>
   }
   <span class="spacer"></span>
+  <button type="button" class="chip game" [attr.aria-pressed]="playing()" (click)="playing.set(!playing())">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /><path d="M9 9.5a2 2 0 1 1 2.5 2c-.5.2-.5.6-.5 1" /></svg>
+    Quem é? Jogo de fotos
+  </button>
   <button type="button" class="chip danger" [attr.aria-pressed]="threatenedOnly()" (click)="threatenedOnly.set(!threatenedOnly())">
     Só ameaçadas (VU, EN, CR)
   </button>
 </div>
+
+@if (playing() && species.value()) {
+  <app-species-quiz [pool]="species.value()!" (closed)="playing.set(false)" />
+}
 
 @if (species.error()) {
   <p class="panel error-state">Não foi possível carregar o catálogo. Verifique se a API está rodando.</p>
 }
 
 @if (species.value()) {
-  <p class="count" aria-live="polite">{{ filtered().length }} de {{ species.value()!.length }} espécies</p>
+  <div class="list-head">
+    <p class="count" aria-live="polite">{{ filtered().length }} de {{ species.value()!.length }} espécies</p>
+    <div class="sorter" role="group" aria-label="Ordenar">
+      @for (o of sorts; track o.id) {
+        <button type="button" [attr.aria-pressed]="sort() === o.id" (click)="sort.set(o.id)">{{ o.label }}</button>
+      }
+    </div>
+  </div>
 }
 
 <div class="cards">
   @for (s of filtered(); track s.id; let i = $index) {
-    <a class="card panel" [routerLink]="['/especies', s.id]" [style.--c]="familyOf(s.group).color" [style.animation-delay.ms]="i * 35">
+    <a class="card panel" [routerLink]="['/especies', s.id]" [style.--c]="familyOf(s.group).color" [style.animation-delay.ms]="i * 35"
+       (pointermove)="track($event)">
       <div class="photo">
         @if (photoOf(s.scientificName); as p) {
           <img [src]="p.url" [alt]="s.commonName" loading="lazy" />

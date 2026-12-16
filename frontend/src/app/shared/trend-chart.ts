@@ -81,7 +81,7 @@ const PAD = { top: 16, right: 16, bottom: 26, left: 44 };
     .dot { fill: #7fd6c2; stroke: var(--surface-solid); stroke-width: 2; }
     .tip {
       position: absolute; transform: translate(-50%, calc(-100% - 14px)); pointer-events: none;
-      display: grid; gap: 2px; padding: 7px 10px; border-radius: 8px; white-space: nowrap;
+      display: grid; gap: 2px; padding: 7px 10px; border-radius: 12px; white-space: nowrap;
       background: rgba(4, 20, 36, 0.96); border: 1px solid var(--line-strong); font-size: 0.78rem;
     }
     .tip span { color: var(--text-2); }
