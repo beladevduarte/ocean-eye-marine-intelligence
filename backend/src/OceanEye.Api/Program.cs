@@ -1,7 +1,11 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using OceanEye.Api.Data;
+using OceanEye.Api.Features.Alerts;
 using OceanEye.Api.Features.Catalog;
+using OceanEye.Api.Features.Expeditions;
+using OceanEye.Api.Features.Oceanography;
+using OceanEye.Api.Integrations.Erddap;
 using OceanEye.Api.Features.Ingestion;
 using OceanEye.Api.Features.Insights;
 using OceanEye.Api.Features.Occurrences;
@@ -38,6 +42,21 @@ builder.Services.AddSingleton<IngestionLog>();
 builder.Services.AddScoped<ObisIngestionService>();
 builder.Services.AddHostedService<StartupIngestionWorker>();
 
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache();
+builder.Services
+    .AddHttpClient<ISeaTemperatureSource, ErddapClient>(http =>
+    {
+        http.BaseAddress = new Uri(builder.Configuration["Erddap:BaseUrl"] ?? "https://coastwatch.noaa.gov/erddap/");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("OceanEye/1.0");
+    })
+    .AddStandardResilienceHandler(o =>
+    {
+        o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(20);
+        o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(45);
+        o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(40);
+    });
+
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
 
@@ -53,6 +72,12 @@ builder.Services.AddHealthChecks();
 var app = builder.Build();
 
 await DatabaseInitializer.InitializeAsync(app.Services);
+if (app.Configuration.GetValue("Demo:SeedExpeditions", true))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await DemoExpeditions.SeedAsync(
+        scope.ServiceProvider.GetRequiredService<OceanEyeDbContext>(), TimeProvider.System, CancellationToken.None);
+}
 
 app.UseExceptionHandler();
 app.UseCors();
@@ -66,6 +91,9 @@ api.MapSpeciesEndpoints();
 api.MapOccurrenceEndpoints();
 api.MapInsightEndpoints();
 api.MapIngestionEndpoints();
+api.MapOceanographyEndpoints();
+api.MapExpeditionEndpoints();
+api.MapAlertEndpoints();
 
 app.Run();
 

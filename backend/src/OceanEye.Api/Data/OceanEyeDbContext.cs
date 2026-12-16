@@ -7,9 +7,33 @@ public class OceanEyeDbContext(DbContextOptions<OceanEyeDbContext> options) : Db
 {
     public DbSet<Species> Species => Set<Species>();
     public DbSet<Occurrence> Occurrences => Set<Occurrence>();
+    public DbSet<Expedition> Expeditions => Set<Expedition>();
+    public DbSet<Observation> Observations => Set<Observation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Expedition>(e =>
+        {
+            e.ToTable("expeditions");
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.Property(x => x.Vessel).HasMaxLength(120);
+            e.Property(x => x.Objective).HasMaxLength(1000);
+            e.Property(x => x.Region).HasMaxLength(200);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasMany(x => x.Observations).WithOne(o => o.Expedition).HasForeignKey(o => o.ExpeditionId);
+        });
+
+        modelBuilder.Entity<Observation>(e =>
+        {
+            e.ToTable("observations");
+            e.Property(o => o.Location).HasColumnType("geometry(Point, 4326)");
+            e.HasIndex(o => o.Location).HasMethod("gist");
+            e.Property(o => o.Behavior).HasMaxLength(200);
+            e.Property(o => o.Notes).HasMaxLength(2000);
+            e.Property(o => o.Observer).HasMaxLength(60);
+            e.HasOne(o => o.Species).WithMany().HasForeignKey(o => o.SpeciesId);
+        });
+
         modelBuilder.HasPostgresExtension("postgis");
 
         modelBuilder.Entity<Species>(e =>

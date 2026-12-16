@@ -1,0 +1,106 @@
+<section class="page-head panel">
+  <div>
+    <span class="eyebrow">Monitoramento oceanográfico</span>
+    <h1>Como está o mar nas estações</h1>
+    <p>
+      Temperatura da superfície do mar <strong>medida por satélite</strong> (NOAA Coral Reef Watch) e telemetria de boia
+      <strong>simulada</strong> para salinidade, oxigênio e turbidez. Cada valor mostra de onde veio.
+    </p>
+  </div>
+  <div class="legend-origin">
+    <span class="source-badge obis">Medido · NOAA</span>
+    <span class="source-badge simulated">Simulado</span>
+  </div>
+</section>
+
+<div class="layout">
+  <section class="panel map-panel">
+    <div #map class="map" aria-label="Mapa das estações"></div>
+    <ul class="station-list" aria-label="Estações">
+      @for (s of stations.value(); track s.id) {
+        <li>
+          <button type="button" [class.active]="s.id === selectedId()" (click)="select(s.id)">
+            <span class="s-name">{{ s.name }}</span>
+            <span class="s-region">{{ s.region }}</span>
+            <span class="s-temp mono">{{ s.seaSurfaceTemperature ? s.seaSurfaceTemperature.value.toFixed(1) + ' °C' : '—' }}</span>
+          </button>
+        </li>
+      } @empty {
+        @if (stations.isLoading()) {
+          <li class="loading">Consultando a NOAA…</li>
+        } @else {
+          <li class="loading">Não foi possível carregar as estações.</li>
+        }
+      }
+    </ul>
+  </section>
+
+  @if (selected(); as s) {
+    <section class="panel readout">
+      <header>
+        <div>
+          <span class="eyebrow">{{ s.region }}</span>
+          <h2>{{ s.name }}</h2>
+          <p>{{ s.description }}</p>
+        </div>
+      </header>
+
+      <div class="sst-row">
+        <div class="thermo" aria-hidden="true">
+          <div class="tube"><div class="mercury" [style.height.%]="thermoLevel()"></div></div>
+          <div class="bulb"></div>
+        </div>
+        <div class="sst-value">
+          <span class="eyebrow">Temperatura da superfície</span>
+          @if (s.seaSurfaceTemperature; as t) {
+            <span class="big mono">{{ t.value.toFixed(1) }}<small>°C</small></span>
+            <span class="sst-meta">
+              <span class="source-badge obis">Medido · NOAA</span>
+              {{ formatDate(t.date) }}
+              @if (t.stale) { <em class="stale">· NOAA fora do ar, última leitura guardada</em> }
+            </span>
+            @if (sstTrend(); as trend) {
+              <span class="trend" [class.up]="trend.delta > 0">{{ trend.label }}</span>
+            }
+          } @else {
+            <span class="big mono">—</span>
+            <span class="sst-meta">Sem leitura da NOAA no momento.</span>
+          }
+        </div>
+      </div>
+
+      <div class="chart-block">
+        <h3>Últimos 30 dias <span class="source-badge obis">NOAA</span></h3>
+        @if (sst.isLoading()) {
+          <div class="skeleton" style="height: 180px" aria-label="Consultando a NOAA"></div>
+        } @else if (sst.error()) {
+          <p class="note">A NOAA não respondeu agora. Tente de novo em alguns minutos.</p>
+        } @else {
+          <app-line-chart [data]="sstPoints()" unit="°C" color="#ff9f6b" [height]="180"
+                          [ariaLabel]="'Temperatura da superfície do mar em ' + s.name + ' nos últimos 30 dias'" />
+        }
+        @if (sst.value(); as series) {
+          <p class="note mono">Ponto da grade: {{ series.gridLatitude.toFixed(3) }}, {{ series.gridLongitude.toFixed(3) }} · {{ series.source }}</p>
+        }
+      </div>
+
+      <div class="tiles" role="tablist" aria-label="Telemetria simulada">
+        @for (m of s.telemetry; track m.metric) {
+          <button type="button" role="tab" class="tile" [attr.aria-selected]="metric() === m.metric" (click)="metric.set(m.metric)">
+            <span class="t-label">{{ m.label }}</span>
+            <span class="t-value mono">{{ m.value.toFixed(m.metric === 'salinity' ? 2 : 1) }} <small>{{ m.unit }}</small></span>
+            <span class="source-badge simulated">Simulado</span>
+          </button>
+        }
+      </div>
+
+      <div class="chart-block">
+        <h3>{{ telemetry.value()?.label ?? 'Telemetria' }} nas últimas 48 h <span class="source-badge simulated">Simulado</span></h3>
+        <app-line-chart [data]="telemetryPoints()" [unit]="telemetry.value()?.unit ?? ''" color="#7cf5d6" [dashed]="true"
+                        [height]="160" [decimals]="metric() === 'salinity' ? 2 : 1"
+                        [ariaLabel]="'Telemetria simulada de ' + (telemetry.value()?.label ?? '') + ' em ' + s.name" />
+        <p class="note">Valores gerados por um modelo de ciclo diário e maré, para demonstrar o fluxo dos sensores e os alertas.</p>
+      </div>
+    </section>
+  }
+</div>

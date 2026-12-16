@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OceanEye.Api.Integrations.Erddap;
 using OceanEye.Api.Integrations.Obis;
 
 namespace OceanEye.Api.Tests.Api;
@@ -24,12 +25,47 @@ public class OceanEyeApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Storage:Provider", "InMemory");
         builder.UseSetting("Storage:DatabaseName", $"tests-{Guid.NewGuid()}");
         builder.UseSetting("Obis:IngestOnStartup", "false");
+        builder.UseSetting("Demo:SeedExpeditions", SeedDemo ? "true" : "false");
+        if (ApiKey is not null) builder.UseSetting("Security:ApiKey", ApiKey);
 
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IObisClient>();
             services.AddSingleton<IObisClient>(Obis);
+            services.RemoveAll<ISeaTemperatureSource>();
+            services.AddSingleton<ISeaTemperatureSource>(Sst);
         });
+    }
+
+    public FakeSeaTemperature Sst { get; } = new();
+    protected virtual bool SeedDemo => false;
+    protected virtual string? ApiKey => null;
+}
+
+public class DemoApiFactory : OceanEyeApiFactory
+{
+    protected override bool SeedDemo => true;
+}
+
+public class SecuredApiFactory : OceanEyeApiFactory
+{
+    public const string Key = "chave-de-teste";
+    protected override string? ApiKey => Key;
+}
+
+public class FakeSeaTemperature : ISeaTemperatureSource
+{
+    public double Temperature { get; set; } = 26.5;
+    public bool Down { get; set; }
+
+    public Task<SstSeries?> GetRecentAsync(double latitude, double longitude, int days, CancellationToken ct)
+    {
+        if (Down) return Task.FromResult<SstSeries?>(null);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var readings = Enumerable.Range(0, days)
+            .Select(i => new SstReading(today.AddDays(i - days), Temperature - (days - i) * 0.01))
+            .ToList();
+        return Task.FromResult<SstSeries?>(new SstSeries(readings, latitude, longitude, DateTimeOffset.UtcNow, false));
     }
 }
 
