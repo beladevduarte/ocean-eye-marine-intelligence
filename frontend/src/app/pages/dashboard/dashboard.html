@@ -1,133 +1,162 @@
-<section class="hero panel">
-  <div class="hero-text">
-    <span class="eyebrow">Centro de operações · Atlântico Sul Ocidental</span>
-    <h1>O que o oceano registrou até aqui</h1>
-    <p>
-      Biodiversidade marinha da costa brasileira a partir de registros científicos públicos do OBIS.
-      Cada eco no sonar é uma região com concentração de registros: clique para abrir no mapa.
+<section class="surface">
+  <div class="sky-text">
+    <span class="eyebrow">Atlântico Sul Ocidental · dados abertos</span>
+    <h1>O mar da costa brasileira, <em>observado</em> registro a registro.</h1>
+    <p class="lede">
+      @if (summary.value(); as s) {
+        <strong>{{ fmt.formatNumber(s.occurrences) }}</strong> ocorrências científicas de
+        <strong>{{ s.speciesTracked }}</strong> espécies,
+      } @else {
+        Ocorrências científicas de baleias, tubarões, tartarugas e peixes,
+      }
+      temperatura do mar por satélite e expedições de campo. Role para mergulhar.
     </p>
-
-    <div class="kpis">
-      <div class="kpi">
-        <span class="kpi-value" [appCountUp]="summary.value()?.occurrences"></span>
-        <span class="kpi-label">registros de ocorrência</span>
-      </div>
-      <div class="kpi">
-        <span class="kpi-value" [appCountUp]="summary.value()?.speciesTracked"></span>
-        <span class="kpi-label">espécies acompanhadas</span>
-      </div>
-      <div class="kpi alert">
-        <span class="kpi-value" [appCountUp]="summary.value()?.threatenedSpecies"></span>
-        <span class="kpi-label">ameaçadas segundo a IUCN</span>
-      </div>
-      <div class="kpi">
-        <span class="kpi-value" [appCountUp]="summary.value()?.datasets"></span>
-        <span class="kpi-label">conjuntos de dados científicos</span>
-      </div>
+    <div class="cta">
+      <button type="button" class="btn" (click)="dive()">
+        Mergulhar
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v11M3 8l5 5 5-5" /></svg>
+      </button>
+      <a class="btn ghost" routerLink="/mapa">Ir direto ao mapa</a>
     </div>
+    @if (summary.error()) {
+      <p class="offline">A API não respondeu. Ela precisa estar rodando em <code>localhost:5100</code>.</p>
+    }
+  </div>
 
-    @if (summary.value(); as s) {
-      <p class="period mono">
-        Registros de {{ s.firstRecordYear ?? '—' }} a {{ s.lastRecordYear ?? '—' }}
-        @if (s.lastIngestionAt) {
-          · última atualização do OBIS {{ fmt.formatRecordDate(s.lastIngestionAt.slice(0, 10), null) }}
+  <nav class="buoys" aria-label="Módulos">
+    @for (b of buoys; track b.path; let i = $index) {
+      <a [routerLink]="b.path" class="buoy" [style.animation-delay.ms]="i * -700">
+        <span class="flag">{{ b.label }}</span>
+        <i aria-hidden="true"></i>
+        <small class="mono">{{ b.depth }} m</small>
+      </a>
+    }
+  </nav>
+</section>
+
+<section #layer class="layer" id="agora">
+  <div class="mark"><b class="mono">{{ zones['agora'].depth }} m</b><span>{{ zones['agora'].zone }}</span></div>
+  <div class="panel body">
+    <header class="head">
+      <div>
+        <span class="eyebrow">Agora</span>
+        <h2>O que pede atenção</h2>
+      </div>
+      <a class="btn ghost" routerLink="/oceanografia">Ver estações</a>
+    </header>
+    <div class="alerts" aria-live="polite">
+      @for (a of alerts.value(); track a.id) {
+        <article class="alert" [class]="'alert ' + a.severity">
+          <span class="sev">{{ severityLabel[a.severity] }}</span>
+          <div>
+            <strong>{{ a.title }}</strong>
+            <p>{{ a.detail }}</p>
+            <span class="meta"><span>{{ a.category }}</span><span [class]="'source-badge ' + originClass[a.origin]">{{ originLabel[a.origin] }}</span></span>
+          </div>
+        </article>
+      } @empty {
+        @if (alerts.isLoading()) {
+          <div class="skeleton" style="height: 84px"></div>
+        } @else {
+          <p class="calm">Nenhum alerta. O mar está dentro do esperado nas estações monitoradas.</p>
         }
+      }
+    </div>
+  </div>
+</section>
+
+<section #layer class="layer" id="numeros">
+  <div class="mark"><b class="mono">{{ zones['numeros'].depth }} m</b><span>{{ zones['numeros'].zone }}</span></div>
+  <div class="panel body">
+    <header class="head">
+      <div>
+        <span class="eyebrow">Em números</span>
+        <h2>O que já foi registrado nesta costa</h2>
+      </div>
+    </header>
+    <dl class="figures">
+      <div><dt>ocorrências científicas</dt><dd [appCountUp]="summary.value()?.occurrences"></dd></div>
+      <div><dt>espécies acompanhadas</dt><dd [appCountUp]="summary.value()?.speciesTracked"></dd></div>
+      <div class="warm"><dt>ameaçadas segundo a IUCN</dt><dd [appCountUp]="summary.value()?.threatenedSpecies"></dd></div>
+      <div><dt>conjuntos de dados</dt><dd [appCountUp]="summary.value()?.datasets"></dd></div>
+    </dl>
+    @if (summary.value(); as s) {
+      <p class="note mono">
+        Registros de {{ s.firstRecordYear ?? '—' }} a {{ s.lastRecordYear ?? '—' }}
+        @if (s.lastIngestionAt) { · OBIS consultado em {{ fmt.formatRecordDate(s.lastIngestionAt.slice(0, 10), null) }} }
       </p>
     }
-    @if (summary.error()) {
-      <p class="offline">Não foi possível falar com a API. Verifique se ela está rodando em <code>localhost:5100</code>.</p>
-    }
-  </div>
-
-  <div class="hero-sonar">
-    <app-sonar [hotspots]="hotspots.value() ?? []" (selected)="openHotspot($event)" />
-    <p class="sonar-caption">Top 40 células de 1° × 1° com mais registros</p>
   </div>
 </section>
 
-<section class="panel card alerts" aria-live="polite">
-  <header>
+<section #layer class="layer" id="onde">
+  <div class="mark"><b class="mono">{{ zones['onde'].depth }} m</b><span>{{ zones['onde'].zone }}</span></div>
+  <div class="panel body split">
     <div>
-      <span class="eyebrow">Inteligência e alertas</span>
-      <h2>O que pede atenção agora</h2>
+      <span class="eyebrow">Onde</span>
+      <h2>As áreas mais observadas</h2>
+      <p class="text">
+        Cada eco é uma célula de 1° × 1° entre as 40 com mais registros. Mais registros significam mais gente pesquisando ali,
+        e não necessariamente mais animais. Clique num eco para abrir essa área no mapa.
+      </p>
+      <a class="btn ghost" routerLink="/mapa">Abrir o mapa completo</a>
     </div>
-    <span class="alert-count mono">{{ alerts.value()?.length ?? 0 }}</span>
-  </header>
-  <div class="alert-list">
-    @for (a of alerts.value(); track a.id) {
-      <article class="alert" [class]="'alert ' + a.severity">
-        <span class="sev" aria-hidden="true">{{ a.severity === 'critical' ? '!' : a.severity === 'warning' ? '▲' : 'i' }}</span>
-        <div>
-          <span class="cat">{{ a.category }} · <span class="sr-only">gravidade </span>{{ severityLabel[a.severity] }}</span>
-          <strong>{{ a.title }}</strong>
-          <p>{{ a.detail }}</p>
-        </div>
-        <span [class]="'source-badge ' + originClass[a.origin]">{{ originLabel[a.origin] }}</span>
-      </article>
-    } @empty {
-      @if (alerts.isLoading()) {
-        <div class="skeleton" style="height: 70px"></div>
-      } @else {
-        <p class="calm">Nenhum alerta. Mar dentro do esperado nas estações monitoradas.</p>
-      }
-    }
+    <app-sonar [hotspots]="hotspots.value() ?? []" (selected)="openHotspot($event)" />
   </div>
 </section>
 
-<div class="grid">
-  <section class="panel card trend">
-    <header>
+<section #layer class="layer" id="tempo">
+  <div class="mark"><b class="mono">{{ zones['tempo'].depth }} m</b><span>{{ zones['tempo'].zone }}</span></div>
+  <div class="panel body">
+    <header class="head">
       <div>
-        <span class="eyebrow">Tendência</span>
-        <h2>Registros por ano desde 1980</h2>
+        <span class="eyebrow">Quando e quem</span>
+        <h2>Quatro décadas de registros</h2>
       </div>
     </header>
-    @if (trends.value(); as data) {
-      <app-trend-chart [data]="data" [height]="230" ariaLabel="Registros de ocorrência por ano, desde 1980" />
-      <p class="note">Mais registros num ano refletem mais esforço de pesquisa, não necessariamente mais animais.</p>
-    } @else {
-      <div class="skeleton" style="height: 230px"></div>
-    }
-  </section>
-
-  <section class="panel card groups">
-    <header>
+    <div class="two">
       <div>
-        <span class="eyebrow">Composição</span>
-        <h2>Registros por grupo</h2>
-      </div>
-    </header>
-    <ul>
-      @for (g of groups(); track g.group) {
-        <li>
-          <app-silhouette [group]="g.group" class="sil" [style.color]="g.color" />
-          <span class="g-label">{{ g.label }}</span>
-          <span class="bar"><span [style.width.%]="g.share * 100" [style.background]="g.color"></span></span>
-          <span class="g-value mono">{{ fmt.formatNumber(g.records) }}</span>
-        </li>
-      } @empty {
-        @for (i of [1, 2, 3, 4, 5]; track i) {
-          <li><span class="skeleton" style="height: 22px; grid-column: 1 / -1"></span></li>
+        @if (trends.value(); as data) {
+          <app-trend-chart [data]="data" [height]="230" ariaLabel="Registros de ocorrência por ano, desde 1980" />
+        } @else {
+          <div class="skeleton" style="height: 230px"></div>
         }
-      }
-    </ul>
-  </section>
+        <p class="note">Picos costumam coincidir com grandes campanhas de pesquisa.</p>
+      </div>
+      <ul class="groups">
+        @for (g of groups(); track g.group) {
+          <li>
+            <app-silhouette [group]="g.group" class="sil" [style.color]="g.color" />
+            <span class="g-label">{{ g.label }}</span>
+            <span class="bar"><span [style.width.%]="g.share * 100" [style.background]="g.color"></span></span>
+            <span class="g-value mono">{{ fmt.formatNumber(g.records) }}</span>
+          </li>
+        } @empty {
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <li><span class="skeleton" style="height: 22px; grid-column: 1 / -1"></span></li>
+          }
+        }
+      </ul>
+    </div>
+  </div>
+</section>
 
-  <section class="panel card latest">
-    <header>
+<section #layer class="layer" id="diario">
+  <div class="mark"><b class="mono">{{ zones['diario'].depth }} m</b><span>{{ zones['diario'].zone }}</span></div>
+  <div class="panel body">
+    <header class="head">
       <div>
         <span class="eyebrow">Diário de bordo</span>
-        <h2>Registros mais recentes</h2>
+        <h2>Os registros mais recentes</h2>
       </div>
-      <a class="btn ghost" routerLink="/mapa">Abrir mapa</a>
+      <a class="btn ghost" routerLink="/expedicoes">Expedições</a>
     </header>
-    <ol>
+    <ol class="log">
       @for (o of latest.value(); track o.id) {
         <li>
           <span class="dot" [style.background]="familyOf(o.group).color"></span>
           <div>
-            <strong>{{ o.commonName }}</strong>
-            <em>{{ o.scientificName }}</em>
+            <strong>{{ o.commonName }}</strong> <em>{{ o.scientificName }}</em>
             <span class="meta mono">{{ fmt.formatCoordinate(o.latitude, o.longitude) }} · {{ fmt.formatDepth(o.depthMeters) }}</span>
           </div>
           <div class="when">
@@ -137,28 +166,38 @@
         </li>
       }
     </ol>
-  </section>
+  </div>
+</section>
 
-  <section class="panel card watch">
-    <header>
+<section #layer class="layer" id="atencao">
+  <div class="mark"><b class="mono">{{ zones['atencao'].depth }} m</b><span>{{ zones['atencao'].zone }}</span></div>
+  <div class="body bare">
+    <header class="head on-water">
       <div>
-        <span class="eyebrow">Atenção</span>
+        <span class="eyebrow">Quem precisa de atenção</span>
         <h2>Ameaçadas com mais registros</h2>
       </div>
-      <a class="btn ghost" routerLink="/especies" [queryParams]="{ ameacadas: 1 }">Ver todas</a>
+      <a class="btn ghost" routerLink="/especies" [queryParams]="{ ameacadas: 1 }">Todas as ameaçadas</a>
     </header>
-    <div class="watch-list">
-      @for (s of mostRecorded(); track s.id) {
-        <a class="watch-item" [routerLink]="['/especies', s.id]">
-          <app-silhouette [group]="s.group" class="sil-lg" />
-          <div>
+    <div class="species">
+      @for (s of watchList(); track s.id) {
+        <a class="specimen" [routerLink]="['/especies', s.id]">
+          @if (s.photo; as p) {
+            <img [src]="p.url" [alt]="s.commonName" loading="lazy" />
+          }
+          <div class="caption">
+            <app-iucn-badge [status]="s.status" [compact]="true" />
             <strong>{{ s.commonName }}</strong>
             <em>{{ s.scientificName }}</em>
+            <span class="mono">{{ fmt.formatNumber(s.occurrenceCount) }} registros</span>
           </div>
-          <app-iucn-badge [status]="s.status" [compact]="true" />
-          <span class="mono count">{{ fmt.formatNumber(s.occurrenceCount) }}</span>
+          @if (s.photo; as p) {
+            <span class="photo-credit">© {{ p.author }} · {{ p.license }}</span>
+          }
         </a>
+      } @empty {
+        @for (i of [1, 2, 3]; track i) { <div class="skeleton" style="height: 280px"></div> }
       }
     </div>
-  </section>
-</div>
+  </div>
+</section>
