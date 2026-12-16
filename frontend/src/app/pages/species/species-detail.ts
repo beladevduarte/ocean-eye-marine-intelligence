@@ -17,6 +17,7 @@ import * as L from 'leaflet';
 import { OceanEyeApi } from '../../core/api.service';
 import { formatDepth, formatNumber, formatRecordDate } from '../../core/format';
 import { Occurrence } from '../../core/models';
+import { photoOf } from '../../core/photos';
 import { GROUPS, STATUSES, STATUS_SCALE, familyOf } from '../../core/taxonomy';
 import { IucnBadge } from '../../shared/iucn-badge';
 import { Silhouette } from '../../shared/silhouette';
@@ -48,7 +49,11 @@ export class SpeciesDetail {
   protected readonly scale = STATUS_SCALE.map((s) => ({ id: s, ...STATUSES[s] }));
   protected readonly color = computed(() => {
     const s = this.species.value();
-    return s ? familyOf(s.group).color : '#4fd8ff';
+    return s ? familyOf(s.group).color : '#7fd6c2';
+  });
+  protected readonly photo = computed(() => {
+    const s = this.species.value();
+    return s ? photoOf(s.scientificName) : null;
   });
 
   /** Faixa de profundidade em % da coluna desenhada (0 a 2.000 m, escala raiz para caber o raso). */

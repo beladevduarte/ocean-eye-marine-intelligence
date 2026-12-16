@@ -210,10 +210,10 @@ export class BiodiversityMap {
       // Sequencial em um só tom: mais opaco = mais registros.
       L.rectangle([[h.minLat, h.minLon], [h.maxLat, h.maxLon]], {
         stroke: true,
-        color: '#4fd8ff',
+        color: '#7fd6c2',
         weight: 1,
         opacity: 0.25 + h.intensity * 0.5,
-        fillColor: '#4fd8ff',
+        fillColor: '#7fd6c2',
         fillOpacity: 0.06 + h.intensity * 0.32,
         className: 'hotspot-cell',
         interactive: true,

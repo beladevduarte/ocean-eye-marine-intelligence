@@ -27,8 +27,8 @@ const PAD = { top: 16, right: 16, bottom: 26, left: 44 };
              [attr.aria-label]="ariaLabel()" (pointermove)="onMove($event)">
           <defs>
             <linearGradient id="trend-fill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stop-color="#4fd8ff" stop-opacity="0.35" />
-              <stop offset="100%" stop-color="#4fd8ff" stop-opacity="0" />
+              <stop offset="0%" stop-color="#7fd6c2" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="#7fd6c2" stop-opacity="0" />
             </linearGradient>
           </defs>
 
@@ -76,9 +76,9 @@ const PAD = { top: 16, right: 16, bottom: 26, left: 44 };
     svg { width: 100%; display: block; touch-action: none; }
     .grid { stroke: rgba(130, 210, 255, 0.08); }
     .axis { fill: var(--text-3); font-size: 11px; font-family: var(--font-mono); }
-    .line { fill: none; stroke: #4fd8ff; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(79, 216, 255, 0.5)); }
+    .line { fill: none; stroke: #7fd6c2; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(127, 214, 194, 0.5)); }
     .cross { stroke: rgba(232, 246, 255, 0.35); stroke-dasharray: 3 3; }
-    .dot { fill: #4fd8ff; stroke: var(--surface-solid); stroke-width: 2; }
+    .dot { fill: #7fd6c2; stroke: var(--surface-solid); stroke-width: 2; }
     .tip {
       position: absolute; transform: translate(-50%, calc(-100% - 14px)); pointer-events: none;
       display: grid; gap: 2px; padding: 7px 10px; border-radius: 8px; white-space: nowrap;

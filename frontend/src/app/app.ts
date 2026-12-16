@@ -1,6 +1,6 @@
 import { ApplicationConfig, ChangeDetectionStrategy, Component, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient, withFetch } from '@angular/common/http';
-import { Routes, provideRouter, withComponentInputBinding } from '@angular/router';
+import { Routes, provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { Shell } from './layout/shell';
 
 const routes: Routes = [
@@ -20,7 +20,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     provideHttpClient(withFetch()),
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'top' }),
+    ),
   ],
 };
 

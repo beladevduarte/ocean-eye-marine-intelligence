@@ -37,3 +37,10 @@ O Ocean Eye separa três tipos de dado e mostra a origem de cada um na interface
 ## Telemetria simulada
 
 Salinidade, turbidez e oxigênio dissolvido das estações são simulados por um modelo simples (ciclo diário + ruído). Eles existem para demonstrar alertas e gráficos e estão marcados como `Simulado` na API (`"origin": "simulated"`) e na tela.
+
+## iNaturalist — fotos das espécies
+
+- O que usamos: uma foto por espécie, escolhida entre as fotos de destaque do táxon na API v1 (`/v1/taxa`).
+- Licença: só entram fotos CC BY, CC BY-SA ou CC BY-NC. Fotos sem licença aberta ou com "todos os direitos reservados" ficam de fora.
+- Crédito: cada foto mostra o autor, a licença e um link para a página original no iNaturalist, como pedem essas licenças. A lista fica em `frontend/src/app/core/photos.ts`, e um teste garante que nenhuma entrada fique sem autor ou licença.
+- As imagens não são copiadas para o repositório: a interface carrega cada uma direto do servidor de dados abertos do iNaturalist.

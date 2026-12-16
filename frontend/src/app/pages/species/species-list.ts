@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OceanEyeApi } from '../../core/api.service';
 import { formatNumber } from '../../core/format';
+import { photoOf } from '../../core/photos';
 import { SpeciesGroup } from '../../core/models';
 import { GROUPS, GROUP_ORDER, familyOf } from '../../core/taxonomy';
 import { IucnBadge } from '../../shared/iucn-badge';
@@ -41,24 +42,7 @@ export class SpeciesList {
   protected readonly GROUPS = GROUPS;
   protected readonly familyOf = familyOf;
   protected readonly formatNumber = formatNumber;
-
-  /** Inclina o card na direção do mouse, como uma ficha flutuando na água. */
-  protected tilt(event: PointerEvent): void {
-    const card = event.currentTarget as HTMLElement;
-    const rect = card.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    card.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
-    card.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`);
-    card.style.setProperty('--gx', `${((x + 0.5) * 100).toFixed(0)}%`);
-    card.style.setProperty('--gy', `${((y + 0.5) * 100).toFixed(0)}%`);
-  }
-
-  protected resetTilt(event: PointerEvent): void {
-    const card = event.currentTarget as HTMLElement;
-    card.style.setProperty('--rx', '0deg');
-    card.style.setProperty('--ry', '0deg');
-  }
+  protected readonly photoOf = photoOf;
 }
 
 function normalize(value: string): string {

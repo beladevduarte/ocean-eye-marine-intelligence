@@ -55,7 +55,7 @@ textarea.input { resize: vertical; }
   transition: all 0.25s;
 
   &:hover { border-color: var(--line-strong); transform: translateX(3px); }
-  &.active { border-color: rgba(79, 216, 255, 0.6); box-shadow: 0 0 0 1px rgba(79, 216, 255, 0.3), 0 10px 40px rgba(0, 8, 20, 0.45); }
+  &.active { border-color: rgba(127, 214, 194, 0.6); box-shadow: 0 0 0 1px rgba(127, 214, 194, 0.3), 0 10px 40px rgba(0, 8, 20, 0.45); }
 
   strong { font-size: 0.95rem; line-height: 1.35; }
 }

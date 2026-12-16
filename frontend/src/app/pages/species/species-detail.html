@@ -2,9 +2,14 @@
 
 @if (species.value(); as s) {
   <section class="hero panel" [style.--c]="color()">
-    <div class="swim" aria-hidden="true">
-      <app-silhouette [group]="s.group" class="big" />
-    </div>
+    <figure class="portrait">
+      @if (photo(); as p) {
+        <img [src]="p.large" [alt]="s.commonName + ', foto de ' + p.author" />
+        <figcaption class="photo-credit">Foto: <a [href]="p.page" target="_blank" rel="noopener">{{ p.author }}</a> · {{ p.license }} · iNaturalist</figcaption>
+      } @else {
+        <app-silhouette [group]="s.group" class="big" />
+      }
+    </figure>
     <div class="hero-text">
       <span class="eyebrow">{{ GROUPS[s.group].label }} · AphiaID {{ s.aphiaId }}</span>
       <h1>{{ s.commonName }}</h1>

@@ -99,7 +99,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
     }
   }
 
-  input:checked + .track { background: rgba(79, 216, 255, 0.45); }
+  input:checked + .track { background: rgba(127, 214, 194, 0.45); }
   input:checked + .track span { left: 19px; background: #fff; }
   input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
@@ -204,8 +204,8 @@ dl {
 .cell {
   width: 14px;
   height: 10px;
-  background: rgba(79, 216, 255, 0.38);
-  border: 1px solid rgba(79, 216, 255, 0.75);
+  background: rgba(127, 214, 194, 0.38);
+  border: 1px solid rgba(127, 214, 194, 0.75);
 }
 
 /* Marcadores: cor E formato por família, para funcionar também para daltônicos. */
