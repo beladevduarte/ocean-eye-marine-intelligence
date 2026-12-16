@@ -1,0 +1,32 @@
+name: docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "docker-compose.yml"
+      - "**/Dockerfile"
+      - "frontend/nginx.conf"
+      - ".github/workflows/docker.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose build
+      - name: Sobe a stack e confere a saúde dos serviços
+        run: |
+          docker compose up -d
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/health && break
+            sleep 3
+          done
+          curl -sf http://localhost:8080/api/v1/species | head -c 200
+          curl -sf http://localhost:8080/ | grep -q "<app-root>"
+      - if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down -v
