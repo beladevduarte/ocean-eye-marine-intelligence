@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AcousticAnalysis,
   ExpeditionDetail,
   ExpeditionStatus,
   ExpeditionSummary,
@@ -102,5 +103,11 @@ export class OceanEyeApi {
 
   alerts(): Observable<OceanAlert[]> {
     return this.http.get<OceanAlert[]>(`${this.base}/alerts`);
+  }
+
+  analyzeAudio(file: Blob, name: string): Observable<AcousticAnalysis> {
+    const form = new FormData();
+    form.append('file', file, name);
+    return this.http.post<AcousticAnalysis>(`${this.base}/acoustics/analyze`, form);
   }
 }

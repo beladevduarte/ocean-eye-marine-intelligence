@@ -1,0 +1,151 @@
+<header class="page-head">
+  <div>
+    <span class="eyebrow">Monitoramento acústico</span>
+    <h1>Ouça o que o hidrofone captou</h1>
+    <p>
+      Solte uma gravação <strong>.wav</strong> ou use um dos sinais sintéticos. O espectrograma é calculado aqui no navegador;
+      a detecção de cantos e assobios roda no serviço Python e é <strong>experimental</strong>: aponta a faixa de frequência, não a espécie.
+    </p>
+  </div>
+</header>
+
+<section class="sources">
+  <label class="drop" [class.over]="dragging()" (dragover)="$event.preventDefault(); dragging.set(true)"
+         (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+    <input type="file" accept=".wav,audio/wav" (change)="onFile($any($event.target).files?.[0])" />
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16" /></svg>
+    <span><strong>Escolher arquivo .wav</strong> ou arrastar para cá</span>
+    <small>Até 25 MB · os primeiros 2 minutos são analisados</small>
+  </label>
+
+  <div class="samples">
+    <span class="samples-title">Sinais sintéticos de teste</span>
+    @for (s of SAMPLES; track s.kind) {
+      <button type="button" class="sample" (click)="loadSample(s.kind)">
+        <span>{{ s.label }}</span>
+        <small class="mono">{{ s.hint }}</small>
+      </button>
+    }
+  </div>
+</section>
+
+@if (loadError()) {
+  <p class="error" role="alert">{{ loadError() }}</p>
+}
+
+@if (spec()) {
+  <section class="panel scope">
+    <header class="scope-head">
+      <button type="button" class="play" (click)="toggle()" [attr.aria-label]="playing() ? 'Pausar' : 'Ouvir'">
+        @if (playing()) {
+          <svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+        } @else {
+          <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" /></svg>
+        }
+      </button>
+      <div class="file">
+        <strong>{{ name() }}</strong>
+        <span class="mono">{{ position().toFixed(1) }} / {{ duration().toFixed(1) }} s · {{ audio()!.rate.toLocaleString('pt-BR') }} Hz</span>
+      </div>
+      <label class="speed">
+        <span>Velocidade</span>
+        <select class="input" [value]="speed()" (change)="speed.set(+$any($event.target).value)">
+          <option value="1">1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="10">10×</option>
+        </select>
+      </label>
+    </header>
+
+    @if (speed() >= 4) {
+      <p class="hint">Acelerado {{ speed() }}×: sons abaixo de 20 Hz, como os pulsos de baleia-fin, só ficam audíveis assim.</p>
+    }
+
+    <div class="plot">
+      <div class="y-axis" aria-hidden="true">
+        @for (t of freqTicks(); track t.hz) {
+          <span [style.top.%]="t.y">{{ t.label }}</span>
+        }
+      </div>
+      <div class="canvas-wrap" (pointerdown)="seek($event)" (pointermove)="hover($event)" (pointerleave)="cursor.set(null)">
+        <canvas #canvas role="img" [attr.aria-label]="'Espectrograma de ' + name()"></canvas>
+        @for (b of boxes(); track b.i) {
+          <div class="box" [class.hot]="highlighted() === b.i" [style.left.%]="b.left" [style.width.%]="b.width"
+               [style.top.%]="b.top" [style.height.%]="b.height" [style.--c]="b.color">
+            <span>{{ b.label }}</span>
+          </div>
+        }
+        <div class="playhead" [style.left.%]="duration() ? (position() / duration()) * 100 : 0"></div>
+        @if (cursor(); as c) {
+          <div class="readout mono" [style.left.%]="c.x" [style.top.%]="c.y">{{ c.time.toFixed(2) }} s · {{ formatHz(c.hz) }}</div>
+        }
+      </div>
+      <div class="x-axis" aria-hidden="true">
+        @for (t of timeTicks(); track t.t) {
+          <span [style.left.%]="t.x">{{ t.t }} s</span>
+        }
+      </div>
+    </div>
+
+    @if (audioUrl(); as url) {
+      <audio #player [src]="url" (play)="playing.set(true)" (pause)="playing.set(false)" (ended)="playing.set(false)"></audio>
+    }
+  </section>
+
+  <section class="results">
+    <div class="panel detections">
+      <header>
+        <h2>Detecções</h2>
+        <span class="source-badge simulated">Experimental</span>
+      </header>
+
+      @if (analyzing()) {
+        <div class="skeleton" style="height: 90px"></div>
+      } @else if (serviceError()) {
+        <p class="offline">{{ serviceError() }}</p>
+      } @else if (analysis(); as a) {
+        @if (a.detections.length) {
+          <ol>
+            @for (d of boxes(); track d.i) {
+              <li [style.--c]="d.color" (mouseenter)="highlighted.set(d.i)" (mouseleave)="highlighted.set(null)">
+                <button type="button" (click)="jumpTo(d.start_s)">
+                  <strong>{{ d.label }}</strong>
+                  <span class="mono">{{ d.start_s.toFixed(1) }}–{{ d.end_s.toFixed(1) }} s · pico {{ formatHz(d.peak_hz) }} · {{ d.snr_db.toFixed(0) }} dB acima do ruído</span>
+                  <span class="conf" [attr.aria-label]="'Confiança ' + (d.confidence * 100).toFixed(0) + '%'">
+                    <i [style.width.%]="d.confidence * 100"></i>
+                  </span>
+                </button>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="offline">Nenhum trecho ficou acima do limiar de 10 dB sobre o ruído de fundo.</p>
+        }
+        @for (n of a.notes; track n) {
+          <p class="note">{{ n }}</p>
+        }
+      }
+    </div>
+
+    <div class="panel bands">
+      <h2>Faixas observadas</h2>
+      <ul>
+        @for (b of BANDS; track b.key) {
+          <li [style.--c]="b.color"><strong>{{ b.label }}</strong><span class="mono">{{ b.range }}</span></li>
+        }
+      </ul>
+      <p class="note">
+        Barcos, chuva e o próprio equipamento também produzem energia nessas faixas. Para testar com gravações reais, use o
+        <a href="https://www.ncei.noaa.gov/maps/passive-acoustic-data/" target="_blank" rel="noopener">acervo de acústica passiva da NOAA</a>.
+      </p>
+    </div>
+  </section>
+} @else {
+  <section class="empty-scope">
+    <svg viewBox="0 0 600 120" aria-hidden="true">
+      <path d="M0 60 Q 30 20 60 60 T 120 60 T 180 60 T 240 60 T 300 60 T 360 60 T 420 60 T 480 60 T 540 60 T 600 60" />
+    </svg>
+    <p>Nenhuma gravação carregada. Comece pelo canto de jubarte, se quiser ver como funciona.</p>
+  </section>
+}

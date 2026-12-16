@@ -1,0 +1,43 @@
+name: ocean-eye
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: oceaneye
+      POSTGRES_USER: oceaneye
+      POSTGRES_PASSWORD: oceaneye
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oceaneye -d oceaneye"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  acoustic:
+    build: ./data-science/acoustic-monitoring
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+      acoustic:
+        condition: service_started
+    environment:
+      ConnectionStrings__OceanEye: Host=db;Port=5432;Database=oceaneye;Username=oceaneye;Password=oceaneye
+      Acoustics__BaseUrl: http://acoustic:8000/
+      Obis__IngestOnStartup: "true"
+    ports:
+      - "5100:8080"
+
+  web:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
