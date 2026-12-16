@@ -50,7 +50,9 @@ public class ErddapClient(HttpClient http, IMemoryCache cache, ILogger<ErddapCli
             cache.Set(key, series, TimeSpan.FromDays(7));
             return series;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
+        // Qualquer falha da NOAA (rede, JSON, ou o tempo limite e o disjuntor do Polly, que têm tipos próprios)
+        // vira "sem leitura": uma estação lenta não pode derrubar a tela inteira. Só o cancelamento de quem chamou passa.
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "NOAA ERDDAP indisponível para {Lat},{Lon}", latitude, longitude);
             return cached is null ? null : cached with { Stale = true };
