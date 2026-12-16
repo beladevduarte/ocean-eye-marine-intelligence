@@ -176,6 +176,7 @@ export class OceanBackdrop {
     };
 
     const frame = () => {
+      if (window.innerWidth !== this.w || window.innerHeight !== this.h) resize();
       this.t++;
       this.dark += (this.targetDark - this.dark) * 0.06;
       this.line += (this.targetLine - this.line) * 0.25;
@@ -202,6 +203,10 @@ export class OceanBackdrop {
       }, 200);
       this.destroyRef.onDestroy(() => clearInterval(timer));
     } else {
+      // Primeiro quadro já desenhado, para não abrir com a tela vazia.
+      this.dark = this.targetDark;
+      this.line = this.targetLine;
+      this.draw(ctx, true);
       raf = requestAnimationFrame(frame);
     }
 
