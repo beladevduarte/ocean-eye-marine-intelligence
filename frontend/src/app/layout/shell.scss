@@ -290,3 +290,62 @@ nav {
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes drop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+
+/* Ferramentas da barra: sonar de busca, diário e atalhos. */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sonar-btn, .log-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(3, 18, 28, 0.6);
+  color: var(--text-2);
+  font-size: 0.84rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+  &:hover { border-color: var(--accent); color: var(--text); }
+}
+
+.sonar-btn {
+  svg circle { fill: var(--accent); stroke: none; }
+  &:hover svg path { animation: sweep 1.2s ease-out infinite; transform-origin: 12px 12px; }
+
+  kbd {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(127, 214, 194, 0.1);
+    color: var(--text-3);
+    font-size: 0.7rem;
+  }
+}
+
+.log-btn {
+  padding: 0 12px 0 10px;
+  span.mono { color: var(--text); }
+}
+
+@keyframes sweep {
+  from { opacity: 1; transform: scale(0.85); }
+  to { opacity: 0.2; transform: scale(1.15); }
+}
+
+@media (max-width: 1280px) {
+  .sonar-btn .lbl { display: none; }
+}
+
+@media (max-width: 760px) {
+  .tools { position: absolute; top: 10px; right: 14px; }
+  .sonar-btn kbd { display: none; }
+  .sonar-btn { padding: 0 10px; }
+}
