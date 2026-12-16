@@ -24,6 +24,9 @@ public static class OceanographyEndpoints
 {
     public const string NoaaSource = "NOAA Coral Reef Watch CoralTemp (ERDDAP)";
 
+    /// <summary>Mesma janela em todas as consultas, para todas usarem a mesma entrada do cache.</summary>
+    public const int SeriesDays = 30;
+
     public static RouteGroupBuilder MapOceanographyEndpoints(this RouteGroupBuilder api)
     {
         var group = api.MapGroup("/oceanography").WithTags("Oceanografia");
@@ -45,7 +48,7 @@ public static class OceanographyEndpoints
         var now = clock.GetUtcNow();
         var tasks = Stations.All.Select(async s =>
         {
-            var series = await sst.GetRecentAsync(s.Latitude, s.Longitude, 7, ct);
+            var series = await sst.GetRecentAsync(s.Latitude, s.Longitude, SeriesDays, ct);
             return Snapshot(s, series, now);
         });
 
@@ -57,7 +60,7 @@ public static class OceanographyEndpoints
         var station = Stations.Find(id);
         if (station is null) return Results.NotFound();
 
-        var series = await sst.GetRecentAsync(station.Latitude, station.Longitude, days ?? 30, ct);
+        var series = await sst.GetRecentAsync(station.Latitude, station.Longitude, days ?? SeriesDays, ct);
         if (series is null)
             return Results.Problem("A NOAA não respondeu e ainda não há leitura guardada para esta estação.", statusCode: 503);
 

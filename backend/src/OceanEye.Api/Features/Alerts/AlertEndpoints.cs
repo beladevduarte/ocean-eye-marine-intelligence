@@ -21,7 +21,7 @@ public static class AlertEndpoints
         var now = clock.GetUtcNow();
 
         var stations = await Task.WhenAll(Stations.All.Select(async s =>
-            OceanographyEndpoints.Snapshot(s, await sst.GetRecentAsync(s.Latitude, s.Longitude, 7, ct), now)));
+            OceanographyEndpoints.Snapshot(s, await sst.GetRecentAsync(s.Latitude, s.Longitude, OceanographyEndpoints.SeriesDays, ct), now)));
 
         var since = now.AddDays(-30);
         var sightings = await db.Observations.AsNoTracking()
