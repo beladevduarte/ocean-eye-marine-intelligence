@@ -16,6 +16,11 @@ paths=(
   "/api/v1/insights/hotspots?cellSize=0.5&top=10"
   "/api/v1/insights/trends?speciesId=1"
   "/api/v1/ingestion/runs"
+  "/api/v1/oceanography/stations"
+  "/api/v1/oceanography/stations/abrolhos/telemetry?metric=dissolvedOxygen"
+  "/api/v1/expeditions"
+  "/api/v1/expeditions/1"
+  "/api/v1/alerts"
 )
 
 for path in "${paths[@]}"; do
