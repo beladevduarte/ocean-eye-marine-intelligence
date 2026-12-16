@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OceanEye.Api/OceanEye.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OceanEye.Api.Tests/OceanEye.Api.Tests.csproj" />
+  </Folder>
+</Solution>
