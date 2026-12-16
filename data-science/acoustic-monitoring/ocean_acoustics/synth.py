@@ -23,6 +23,14 @@ def ocean_noise(seconds: float, rate: int, level: float = 0.02, seed: int = 7) -
     return (pink / np.abs(pink).max() * level).astype(np.float32)
 
 
+def _mix(audio: np.ndarray, part: np.ndarray, at: int) -> None:
+    """Soma um trecho ao áudio a partir de 'at', cortando o que passar do fim."""
+    if at >= audio.size:
+        return
+    n = min(part.size, audio.size - at)
+    audio[at:at + n] += part[:n]
+
+
 def _envelope(n: int, rate: int, fade_s: float = 0.05) -> np.ndarray:
     fade = min(int(fade_s * rate), n // 2)
     env = np.ones(n, dtype=np.float32)
@@ -39,8 +47,7 @@ def humpback_song(seconds: float = 6.0, rate: int = 16_000) -> np.ndarray:
         freq = base + 120 * np.sin(2 * np.pi * 0.6 * t_unit)
         phase = 2 * np.pi * np.cumsum(freq) / rate
         unit = (np.sin(phase) + 0.4 * np.sin(2 * phase)) * _envelope(t_unit.size, rate) * 0.5
-        i = int(start * rate)
-        audio[i:i + unit.size] += unit[: audio.size - i]
+        _mix(audio, unit, int(start * rate))
     return audio
 
 
@@ -52,8 +59,7 @@ def dolphin_whistles(seconds: float = 4.0, rate: int = 48_000) -> np.ndarray:
         freq = 7_000 + 7_000 * (t / t[-1]) ** 1.5
         phase = 2 * np.pi * np.cumsum(freq) / rate
         whistle = np.sin(phase) * _envelope(t.size, rate, 0.02) * 0.35
-        i = int(start * rate)
-        audio[i:i + whistle.size] += whistle[: audio.size - i]
+        _mix(audio, whistle, int(start * rate))
     return audio
 
 
@@ -65,8 +71,7 @@ def fin_whale_pulses(seconds: float = 12.0, rate: int = 2_000) -> np.ndarray:
         freq = 30 - 10 * (t / t[-1])
         phase = 2 * np.pi * np.cumsum(freq) / rate
         pulse = np.sin(phase) * _envelope(t.size, rate, 0.1) * 0.6
-        i = int(start * rate)
-        audio[i:i + pulse.size] += pulse[: audio.size - i]
+        _mix(audio, pulse, int(start * rate))
     return audio
 
 

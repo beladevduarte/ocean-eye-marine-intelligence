@@ -92,3 +92,12 @@ def test_http_endpoint_returns_analysis_and_validation_errors():
 
     assert client.get("/health").json() == {"status": "ok"}
     assert len(client.get("/bands").json()) == 3
+
+
+@pytest.mark.parametrize("make", [humpback_song, dolphin_whistles, fin_whale_pulses])
+@pytest.mark.parametrize("seconds", [0.5, 2.0])
+def test_short_clips_keep_requested_length(make, seconds):
+    rate = 8_000
+    audio = make(seconds=seconds, rate=rate)
+    assert audio.size == int(seconds * rate)
+    assert np.isfinite(audio).all()
