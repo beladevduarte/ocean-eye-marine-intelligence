@@ -4,7 +4,7 @@
   position: relative;
   height: calc(100vh - 140px);
   min-height: 560px;
-  border-radius: 18px;
+  border-radius: 26px;
   overflow: hidden;
   border: 1px solid var(--line);
   box-shadow: 0 20px 60px rgba(0, 8, 20, 0.5);
@@ -51,7 +51,7 @@ fieldset {
 
 .family {
   justify-content: flex-start;
-  border-radius: 10px;
+  border-radius: 16px;
 
   .n { margin-left: auto; font-size: 0.72rem; color: var(--text-3); }
   &[aria-pressed='false'] { opacity: 0.5; }
@@ -82,7 +82,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
     flex: none;
     width: 36px;
     height: 20px;
-    border-radius: 20px;
+    border-radius: 999px;
     background: rgba(130, 210, 255, 0.15);
     position: relative;
     transition: background 0.2s;
@@ -152,7 +152,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 14px;
   background: transparent;
   color: var(--text-2);
   font-size: 1.4rem;
@@ -175,7 +175,7 @@ dl {
 .disclaimer {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(242, 166, 0, 0.07);
   border: 1px solid rgba(242, 166, 0, 0.25);
   font-size: 0.78rem;
@@ -196,7 +196,7 @@ dl {
   padding: 10px 14px;
   font-size: 0.75rem;
   color: var(--text-2);
-  border-radius: 12px;
+  border-radius: 18px;
 
   > span { display: inline-flex; align-items: center; gap: 6px; }
 }

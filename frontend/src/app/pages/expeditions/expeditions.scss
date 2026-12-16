@@ -29,7 +29,7 @@ textarea.input { resize: vertical; }
 .errors {
   margin: 0;
   padding: 10px 14px 10px 30px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(236, 70, 71, 0.08);
   border: 1px solid rgba(236, 70, 71, 0.4);
   color: #ffb3b3;
@@ -79,7 +79,7 @@ textarea.input { resize: vertical; }
 .demo {
   font-size: 0.66rem;
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: 12px;
   border: 1px dashed rgba(242, 196, 109, 0.6);
   color: #f2c46d;
 }
@@ -117,7 +117,7 @@ textarea.input { resize: vertical; }
 .demo-note {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 16px;
   border: 1px dashed rgba(242, 196, 109, 0.5);
   background: rgba(242, 196, 109, 0.06);
   color: #f2d29a;
@@ -130,7 +130,7 @@ textarea.input { resize: vertical; }
 .saved {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(10, 172, 35, 0.1);
   border: 1px solid rgba(10, 172, 35, 0.45);
   color: #a6f0c6;
@@ -142,7 +142,7 @@ textarea.input { resize: vertical; }
   display: grid;
   gap: 12px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: 20px;
   background: rgba(2, 14, 26, 0.55);
   border: 1px solid var(--line);
   animation: drop 0.3s ease;
@@ -150,7 +150,7 @@ textarea.input { resize: vertical; }
 
 .picker {
   height: 200px;
-  border-radius: 10px;
+  border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--line);
   cursor: crosshair;
@@ -183,7 +183,7 @@ textarea.input { resize: vertical; }
 
 .track {
   height: 340px;
-  border-radius: 12px;
+  border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--line);
 }
