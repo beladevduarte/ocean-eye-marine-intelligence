@@ -124,3 +124,129 @@ export interface IngestionReport {
   finishedAt: string;
   error: string | null;
 }
+
+export type DataOrigin = 'measured' | 'simulated' | 'field' | 'demo';
+export type SimulatedMetric = 'salinity' | 'dissolvedOxygen' | 'turbidity';
+
+export interface MeasuredValue {
+  value: number;
+  unit: string;
+  origin: 'measured';
+  source: string;
+  date: string;
+  stale: boolean;
+}
+
+export interface SimulatedValue {
+  metric: SimulatedMetric;
+  label: string;
+  value: number;
+  unit: string;
+  origin: 'simulated';
+}
+
+export interface StationSnapshot {
+  id: string;
+  name: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+  description: string;
+  seaSurfaceTemperature: MeasuredValue | null;
+  telemetry: SimulatedValue[];
+}
+
+export interface SstSeries {
+  stationId: string;
+  source: string;
+  origin: 'measured';
+  gridLatitude: number;
+  gridLongitude: number;
+  stale: boolean;
+  readings: { date: string; temperatureC: number }[];
+}
+
+export interface TelemetrySeries {
+  stationId: string;
+  metric: SimulatedMetric;
+  label: string;
+  unit: string;
+  origin: 'simulated';
+  points: { timestamp: string; value: number }[];
+}
+
+export type ExpeditionStatus = 'planned' | 'active' | 'completed';
+
+export interface ExpeditionSummary {
+  id: number;
+  name: string;
+  vessel: string;
+  region: string;
+  objective: string;
+  status: ExpeditionStatus;
+  startDate: string;
+  endDate: string | null;
+  equipment: string[];
+  isDemo: boolean;
+  observations: number;
+  individuals: number;
+  speciesObserved: number;
+}
+
+export interface ObservationRecord {
+  id: number;
+  speciesId: number;
+  commonName: string;
+  scientificName: string;
+  group: SpeciesGroup;
+  status: ConservationStatus;
+  observedAt: string;
+  latitude: number;
+  longitude: number;
+  individuals: number;
+  behavior: string | null;
+  notes: string | null;
+  observer: string;
+  waterTemperatureC: number | null;
+}
+
+export interface ExpeditionDetail {
+  expedition: ExpeditionSummary;
+  observations: ObservationRecord[];
+}
+
+export interface NewExpedition {
+  name: string;
+  vessel: string;
+  region: string;
+  objective: string;
+  startDate: string;
+  endDate: string | null;
+  equipment: string[];
+}
+
+export interface NewObservation {
+  speciesId: number;
+  observedAt: string;
+  latitude: number;
+  longitude: number;
+  individuals: number;
+  behavior: string | null;
+  notes: string | null;
+  observer: string;
+  waterTemperatureC: number | null;
+}
+
+export type AlertSeverity = 'info' | 'warning' | 'critical';
+
+export interface OceanAlert {
+  id: string;
+  severity: AlertSeverity;
+  category: string;
+  title: string;
+  detail: string;
+  stationId: string | null;
+  expeditionId: number | null;
+  origin: DataOrigin;
+  at: string;
+}

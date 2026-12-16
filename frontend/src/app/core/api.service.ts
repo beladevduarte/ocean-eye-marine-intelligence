@@ -2,6 +2,16 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  ExpeditionDetail,
+  ExpeditionStatus,
+  ExpeditionSummary,
+  NewExpedition,
+  NewObservation,
+  OceanAlert,
+  SimulatedMetric,
+  SstSeries,
+  StationSnapshot,
+  TelemetrySeries,
   Hotspot,
   IngestionReport,
   Occurrence,
@@ -54,5 +64,43 @@ export class OceanEyeApi {
 
   ingestionRuns(): Observable<IngestionReport[]> {
     return this.http.get<IngestionReport[]>(`${this.base}/ingestion/runs`);
+  }
+
+  stations(): Observable<StationSnapshot[]> {
+    return this.http.get<StationSnapshot[]>(`${this.base}/oceanography/stations`);
+  }
+
+  sst(stationId: string, days = 30): Observable<SstSeries> {
+    return this.http.get<SstSeries>(`${this.base}/oceanography/stations/${stationId}/sst`, { params: toParams({ days }) });
+  }
+
+  telemetry(stationId: string, metric: SimulatedMetric, hours = 48): Observable<TelemetrySeries> {
+    return this.http.get<TelemetrySeries>(`${this.base}/oceanography/stations/${stationId}/telemetry`, {
+      params: toParams({ metric, hours }),
+    });
+  }
+
+  expeditions(): Observable<ExpeditionSummary[]> {
+    return this.http.get<ExpeditionSummary[]>(`${this.base}/expeditions`);
+  }
+
+  expedition(id: number): Observable<ExpeditionDetail> {
+    return this.http.get<ExpeditionDetail>(`${this.base}/expeditions/${id}`);
+  }
+
+  createExpedition(body: NewExpedition): Observable<{ id: number }> {
+    return this.http.post<{ id: number }>(`${this.base}/expeditions`, body);
+  }
+
+  updateExpeditionStatus(id: number, status: ExpeditionStatus): Observable<void> {
+    return this.http.patch<void>(`${this.base}/expeditions/${id}/status`, { status });
+  }
+
+  addObservation(expeditionId: number, body: NewObservation): Observable<{ id: number }> {
+    return this.http.post<{ id: number }>(`${this.base}/expeditions/${expeditionId}/observations`, body);
+  }
+
+  alerts(): Observable<OceanAlert[]> {
+    return this.http.get<OceanAlert[]>(`${this.base}/alerts`);
   }
 }
