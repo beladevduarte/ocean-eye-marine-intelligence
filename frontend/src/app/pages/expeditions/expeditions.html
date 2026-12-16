@@ -1,0 +1,164 @@
+<section class="page-head panel">
+  <div>
+    <span class="eyebrow">Central de expedições · superfície</span>
+    <h1>Missões, embarcações e diário de bordo</h1>
+    <p>Cada avistamento registrado aqui também entra no mapa de biodiversidade como registro de expedição.</p>
+  </div>
+  <button type="button" class="btn" (click)="creating.set(!creating())">{{ creating() ? 'Cancelar' : '+ Nova missão' }}</button>
+</section>
+
+@if (creating()) {
+  <form class="panel create" (ngSubmit)="saveExpedition()">
+    <h2>Nova missão</h2>
+    <div class="form-grid">
+      <label class="field wide"><span>Nome</span>
+        <input class="input" name="name" required [ngModel]="draft().name" (ngModelChange)="patchDraft({ name: $event })" placeholder="Monitoramento de toninhas — Baía da Babitonga" />
+      </label>
+      <label class="field"><span>Embarcação</span>
+        <input class="input" name="vessel" required [ngModel]="draft().vessel" (ngModelChange)="patchDraft({ vessel: $event })" />
+      </label>
+      <label class="field"><span>Região</span>
+        <input class="input" name="region" required [ngModel]="draft().region" (ngModelChange)="patchDraft({ region: $event })" />
+      </label>
+      <label class="field"><span>Início</span>
+        <input class="input" type="date" name="start" required [ngModel]="draft().startDate" (ngModelChange)="patchDraft({ startDate: $event })" />
+      </label>
+      <label class="field"><span>Fim (opcional)</span>
+        <input class="input" type="date" name="end" [ngModel]="draft().endDate" (ngModelChange)="patchDraft({ endDate: $event })" />
+      </label>
+      <label class="field wide"><span>Objetivo</span>
+        <textarea class="input" name="objective" rows="2" required [ngModel]="draft().objective" (ngModelChange)="patchDraft({ objective: $event })"></textarea>
+      </label>
+      <label class="field wide"><span>Equipamentos (separados por vírgula)</span>
+        <input class="input" name="equipment" [ngModel]="draft().equipmentText" (ngModelChange)="patchDraft({ equipmentText: $event })" placeholder="CTD, hidrofone, drone" />
+      </label>
+    </div>
+    @if (draftErrors().length) {
+      <ul class="errors" role="alert">@for (e of draftErrors(); track e) { <li>{{ e }}</li> }</ul>
+    }
+    <button class="btn" type="submit">Registrar missão</button>
+  </form>
+}
+
+<div class="layout">
+  <aside class="missions">
+    @for (e of list.value(); track e.id) {
+      <button type="button" class="mission panel" [class.active]="e.id === currentId()" (click)="select(e.id)">
+        <span class="status" [class]="'status ' + e.status"><i></i>{{ STATUS_LABEL[e.status] }}</span>
+        @if (e.isDemo) { <span class="demo">Demonstração</span> }
+        <strong>{{ e.name }}</strong>
+        <span class="vessel">{{ e.vessel }}</span>
+        <span class="dates mono">{{ fmt.date(e.startDate) }} → {{ e.endDate ? fmt.date(e.endDate) : 'em aberto' }}</span>
+        <span class="counts">
+          <span><b class="mono">{{ e.observations }}</b> observações</span>
+          <span><b class="mono">{{ e.speciesObserved }}</b> espécies</span>
+        </span>
+      </button>
+    } @empty {
+      <div class="skeleton" style="height: 140px"></div>
+    }
+  </aside>
+
+  @if (current(); as e) {
+    <section class="panel detail">
+      <header>
+        <div>
+          <span class="eyebrow">{{ e.region }}</span>
+          <h2>{{ e.name }}</h2>
+          <p>{{ e.objective }}</p>
+        </div>
+        <div class="actions">
+          @if (e.status === 'planned') {
+            <button type="button" class="btn ghost" (click)="setStatus('active')">Iniciar missão</button>
+          }
+          @if (e.status === 'active') {
+            <button type="button" class="btn" (click)="logging.set(!logging())">{{ logging() ? 'Fechar' : 'Registrar avistamento' }}</button>
+            <button type="button" class="btn ghost" (click)="setStatus('completed')">Encerrar</button>
+          }
+        </div>
+      </header>
+
+      @if (e.isDemo) {
+        <p class="demo-note">Missão de demonstração: embarcação e observações são fictícias, criadas para mostrar o módulo funcionando.</p>
+      }
+
+      <div class="equipment">
+        @for (item of e.equipment; track item) { <span class="chip static">{{ item }}</span> }
+      </div>
+
+      @if (justSaved()) {
+        <p class="saved" role="status">Avistamento registrado. Ele já aparece no mapa de biodiversidade.</p>
+      }
+
+      @if (logging()) {
+        <form class="log-form" (ngSubmit)="saveObservation()">
+          <div class="form-grid">
+            <label class="field wide"><span>Espécie</span>
+              <select class="input" name="species" required [ngModel]="obs().speciesId" (ngModelChange)="patchObs({ speciesId: +$event })">
+                <option [ngValue]="0" disabled>Escolha a espécie</option>
+                @for (s of species.value(); track s.id) {
+                  <option [ngValue]="s.id">{{ s.commonName }} — {{ s.scientificName }}</option>
+                }
+              </select>
+            </label>
+            <label class="field"><span>Data e hora</span>
+              <input class="input" type="datetime-local" name="time" required [ngModel]="obs().localTime" (ngModelChange)="patchObs({ localTime: $event })" />
+            </label>
+            <label class="field"><span>Indivíduos</span>
+              <input class="input mono" type="number" min="1" name="n" required [ngModel]="obs().individuals" (ngModelChange)="patchObs({ individuals: +$event })" />
+            </label>
+            <label class="field"><span>Latitude</span>
+              <input class="input mono" type="number" step="0.0001" name="lat" required [ngModel]="obs().latitude" (ngModelChange)="patchObs({ latitude: +$event })" />
+            </label>
+            <label class="field"><span>Longitude</span>
+              <input class="input mono" type="number" step="0.0001" name="lon" required [ngModel]="obs().longitude" (ngModelChange)="patchObs({ longitude: +$event })" />
+            </label>
+            <div class="field wide">
+              <span>Ou clique no mapa onde o animal foi visto</span>
+              <div #picker class="picker"></div>
+            </div>
+            <label class="field"><span>Comportamento</span>
+              <input class="input" name="behavior" [ngModel]="obs().behavior" (ngModelChange)="patchObs({ behavior: $event || null })" placeholder="Alimentação, deslocamento…" />
+            </label>
+            <label class="field"><span>Temperatura da água (°C)</span>
+              <input class="input mono" type="number" step="0.1" name="temp" [ngModel]="obs().waterTemperatureC" (ngModelChange)="patchObs({ waterTemperatureC: $event === null || $event === '' ? null : +$event })" />
+            </label>
+            <label class="field"><span>Observador (iniciais)</span>
+              <input class="input" name="observer" required maxlength="60" [ngModel]="obs().observer" (ngModelChange)="patchObs({ observer: $event })" />
+            </label>
+            <label class="field wide"><span>Notas</span>
+              <textarea class="input" name="notes" rows="2" [ngModel]="obs().notes" (ngModelChange)="patchObs({ notes: $event || null })"></textarea>
+            </label>
+          </div>
+          @if (obsErrors().length) {
+            <ul class="errors" role="alert">@for (err of obsErrors(); track err) { <li>{{ err }}</li> }</ul>
+          }
+          <button class="btn" type="submit" [disabled]="saving() || !obs().speciesId">{{ saving() ? 'Salvando…' : 'Salvar avistamento' }}</button>
+        </form>
+      }
+
+      <div class="split">
+        <div #track class="track" aria-label="Trajeto das observações"></div>
+
+        <ol class="log">
+          @for (o of detail.value()?.observations; track o.id) {
+            <li [style.--c]="familyOf(o.group).color">
+              <app-silhouette [group]="o.group" class="sil" />
+              <div class="entry">
+                <div class="entry-head">
+                  <strong>{{ o.commonName }}</strong>
+                  <app-iucn-badge [status]="o.status" [compact]="true" />
+                </div>
+                <span class="meta mono">{{ fmt.when(o.observedAt) }} · {{ fmt.coord(o.latitude, o.longitude) }}</span>
+                <span class="meta">{{ o.individuals }} indivíduo(s){{ o.behavior ? ' · ' + o.behavior : '' }}{{ o.waterTemperatureC !== null ? ' · água ' + o.waterTemperatureC + ' °C' : '' }}</span>
+                @if (o.notes) { <p>{{ o.notes }}</p> }
+              </div>
+            </li>
+          } @empty {
+            <li class="empty-log">Nenhum avistamento registrado ainda.</li>
+          }
+        </ol>
+      </div>
+    </section>
+  }
+</div>
