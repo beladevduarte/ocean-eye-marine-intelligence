@@ -1,37 +1,178 @@
 # Ocean Eye — Marine Intelligence & Wildlife Monitoring
 
-Plataforma de monitoramento oceânico para equipes de pesquisa embarcadas: mapa de biodiversidade com dados científicos reais, catálogo de espécies, oceanografia, central de expedições, monitoramento acústico e alertas.
+Plataforma de monitoramento oceânico para equipes de pesquisa: mapa de biodiversidade com registros científicos reais, catálogo de espécies com fotos, temperatura do mar por satélite, diário de expedições, análise acústica de gravações de hidrofone e alertas.
 
-> *A marine operations platform for research teams at sea: real biodiversity records from OBIS, sea surface temperature from NOAA, expedition logging, experimental acoustic analysis and monitoring alerts.*
+> *A marine monitoring platform for research teams: real biodiversity records from OBIS, sea surface temperature from NOAA satellites, species photos from iNaturalist, expedition logging, in-browser spectrograms with experimental call detection, and monitoring alerts.*
+
+![Painel: superfície do mar com os módulos boiando na linha d'água](docs/screenshots/painel.png)
 
 ## O problema
 
-Uma pesquisadora embarcada precisa responder, no mesmo lugar e com pouca conexão:
+Uma equipe de pesquisa embarcada precisa responder, no mesmo lugar e com pouca conexão:
 
 - Quais espécies já foram registradas nesta região, quando e a que profundidade?
-- Como está o mar agora (temperatura, salinidade) nos pontos que estamos acompanhando?
+- Como está o mar agora nos pontos que estamos acompanhando?
 - O que a equipe já observou nesta missão, e com qual equipamento?
-- O hidrofone captou algo que parece vocalização de baleia?
-- Onde estão as maiores concentrações de registros e o que mudou ao longo dos anos?
+- O hidrofone captou algo na faixa de canto de baleia ou de assobio de golfinho?
+- Onde estão as maiores concentrações de registros e como isso mudou ao longo dos anos?
 
-Hoje essas respostas ficam espalhadas entre portais científicos, planilhas e cadernos de campo. O Ocean Eye junta tudo numa central de operações.
+Hoje essas respostas ficam espalhadas entre portais científicos, planilhas e cadernos de campo. O Ocean Eye junta tudo numa interface só, e sempre diz de onde veio cada número.
 
 ## Módulos
 
-| # | Módulo | Status |
+| Módulo | O que faz | Dados |
 | --- | --- | --- |
-| 1 | Mapa de biodiversidade | em construção |
-| 2 | Catálogo de espécies | em construção |
-| 3 | Monitoramento oceanográfico | em construção |
-| 4 | Monitoramento acústico | em construção |
-| 5 | Central de expedições | em construção |
-| 6 | Inteligência e alertas | em construção |
+| Mapa de biodiversidade | Ocorrências por grupo, espécie e período; camada de concentração em células de 0,5°; busca pela área visível | Reais (OBIS) e de expedição |
+| Catálogo de espécies | 17 espécies da costa brasileira com foto, status IUCN, profundidade registrada e mapa próprio | Reais (OBIS, WoRMS, IUCN, iNaturalist) |
+| Oceanografia | Temperatura da superfície do mar dos últimos 30 dias em seis estações, com anomalia e telemetria | Temperatura real (NOAA); salinidade, oxigênio e turbidez simulados |
+| Expedições | Missões, embarcações e diário de avistamentos, que também entram no mapa | Demonstração, marcadas como tal |
+| Acústica | Espectrograma calculado no navegador e detecção por faixa de frequência num serviço Python | Gravações enviadas por quem usa; exemplos sintéticos |
+| Alertas | Aquecimento acima do limiar de branqueamento, leituras simuladas fora da faixa, espécies ameaçadas registradas recentemente | Derivados dos anteriores |
 
-## Documentação
+### A interface
 
-- [Arquitetura e decisões](docs/architecture/README.md)
-- [Fontes de dados e licenças](docs/data-sources/README.md)
+O painel é um corte transversal do mar. A primeira tela mostra o céu e a linha d'água, com os módulos boiando como atalhos. Rolar a página é descer: cada seção fica numa profundidade (alertas a 10 m, números a 40 m, sonar das áreas com mais registros a 120 m, até as espécies ameaçadas a 1.000 m) e a luz, a régua lateral e os animais do fundo acompanham a descida. Cada módulo também tem a sua profundidade, e a régua à esquerda serve de atalho entre eles.
+
+O fundo é desenhado em canvas: a superfície da água reage ao cursor, o cardume foge do mouse, um clique solta bolhas e, nas zonas escuras, aparecem águas-vivas e bioluminescência. Com `prefers-reduced-motion` ativo o fundo fica parado.
+
+| | |
+| --- | --- |
+| ![Descendo pelo painel: gráfico por ano e grupos](docs/screenshots/painel-sonar.png) | ![Fundo do painel: espécies ameaçadas a 1.000 m](docs/screenshots/painel-fundo.png) |
+| ![Catálogo de espécies com fotos](docs/screenshots/especies.png) | ![Ficha da baleia-jubarte](docs/screenshots/especie.png) |
+| ![Mapa de biodiversidade](docs/screenshots/mapa.png) | ![Espectrograma de um canto sintético de jubarte](docs/screenshots/acustica.png) |
+| ![Central de expedições](docs/screenshots/expedicoes.png) | ![Oceanografia por estação](docs/screenshots/oceanografia.png) |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    subgraph Fontes públicas
+        OBIS[(OBIS)]
+        ERDDAP[(NOAA ERDDAP)]
+    end
+
+    subgraph Ocean Eye
+        WEB[Angular<br/>nginx]
+        API[ASP.NET Core<br/>/api/v1]
+        DB[(PostgreSQL + PostGIS)]
+        AC[Serviço acústico<br/>FastAPI]
+    end
+
+    WEB -->|/api| API
+    API -->|ocorrências| OBIS
+    API -->|temperatura do mar| ERDDAP
+    API -->|consultas espaciais| DB
+    API -->|.wav| AC
+```
+
+Decisões, modelo de dados e fluxo de ingestão estão em [docs/architecture](docs/architecture/README.md).
+
+## Tecnologias
+
+| Camada | Tecnologia |
+| --- | --- |
+| Frontend | Angular 22 (zoneless, signals), Leaflet com batimetria Esri Ocean, canvas 2D, Vitest |
+| API | C# / ASP.NET Core 10 (Minimal APIs), EF Core 10 + Npgsql + NetTopologySuite, Scalar para a documentação, Http.Resilience, xUnit |
+| Banco | PostgreSQL 16 + PostGIS 3.4, pontos em `geometry(Point, 4326)` com índice GiST |
+| Acústica | Python 3.12, FastAPI, NumPy, SciPy, pytest |
+| Infraestrutura | Docker Compose, nginx, GitHub Actions (um workflow por parte, mais o build completo do compose) |
+
+## Fontes de dados e licenças
+
+| Fonte | Uso | Licença |
+| --- | --- | --- |
+| [OBIS](https://obis.org) | Registros de ocorrência | Cada conjunto de dados tem a sua (CC0, CC BY ou CC BY-NC); o nome do conjunto fica guardado em cada registro |
+| [NOAA Coral Reef Watch](https://coralreefwatch.noaa.gov) via [ERDDAP](https://coastwatch.noaa.gov/erddap) | Temperatura diária da superfície do mar (CoralTemp, 0,05°) | Domínio público (governo dos EUA) |
+| [iNaturalist](https://www.inaturalist.org) | Fotos das espécies | Só fotos CC BY, CC BY-SA ou CC BY-NC; autor, licença e link aparecem em cada foto |
+| [WoRMS](https://www.marinespecies.org) | Nomes científicos e AphiaID | CC BY 4.0 |
+| [Lista Vermelha da IUCN](https://www.iucnredlist.org) | Status de conservação (avaliação global) | Citação da avaliação |
+
+A interface separa três tipos de dado e mostra a origem de cada um: **real** (selo `OBIS` ou `NOAA`), **registrado em campo** (selo `Expedição`) e **simulado** (selo `Simulado`, sempre visível). Um ponto no mapa é um registro histórico, não a posição atual do animal. Detalhes em [docs/data-sources](docs/data-sources/README.md).
+
+## Como rodar
+
+### Tudo com Docker
+
+```bash
+docker compose up --build
+```
+
+| Endereço | O que é |
+| --- | --- |
+| <http://localhost:8080> | Interface |
+| <http://localhost:5100/docs> | Documentação da API (Scalar) |
+| <http://localhost:5100/health> | Saúde da API |
+
+Na primeira subida a API busca os registros no OBIS para as 17 espécies do catálogo. Leva cerca de um minuto; o andamento aparece em `GET /api/v1/ingestion/runs`.
+
+### Desenvolvimento sem Docker
+
+Requisitos: .NET SDK 10, Node 24 e, para a acústica, Python 3.12.
+
+```bash
+# API sem banco, com os dados em memória
+cd backend/src/OceanEye.Api
+Storage__Provider=InMemory dotnet run --urls http://localhost:5100
+
+# Interface (proxy de /api para a porta 5100)
+cd frontend
+npm install
+npm start            # http://localhost:4200
+
+# Serviço acústico (opcional)
+cd data-science/acoustic-monitoring
+pip install -r requirements.txt
+uvicorn ocean_acoustics.api:app --port 8000
+```
+
+Sem o serviço acústico, a tela de acústica continua mostrando o espectrograma (calculado no navegador) e avisa que a detecção está fora do ar.
+
+### Testes
+
+```bash
+cd backend && dotnet test
+cd frontend && npm test
+cd data-science/acoustic-monitoring && pytest
+```
+
+### Escrita na API
+
+`POST /api/v1/expeditions` e `POST /api/v1/expeditions/{id}/observations` ficam abertos em desenvolvimento. Com `Security__ApiKey` configurada, exigem o cabeçalho `X-Api-Key`.
+
+## Estrutura
+
+```
+backend/                     API ASP.NET Core e testes
+frontend/                    Angular
+data-science/
+  acoustic-monitoring/       serviço Python de análise acústica
+docs/
+  architecture/              decisões e modelo de dados
+  data-sources/              fontes, licenças e o que é simulado
+  screenshots/
+docker-compose.yml
+.github/workflows/           CI de cada parte e do compose
+```
+
+## Limitações
+
+- **A detecção acústica é experimental.** Ela aponta energia nas faixas típicas de cada grupo (baleia-fin, jubarte, assobio de golfinho); não identifica espécie nem indivíduo. Os exemplos do repositório são sinais sintéticos.
+- **Salinidade, oxigênio e turbidez são simulados** e estão marcados assim na API e na tela. Só a temperatura é medida.
+- **As expedições de exemplo são de demonstração.** Elas existem para mostrar o fluxo e vêm marcadas como tal.
+- **O recorte é a costa brasileira e 17 espécies.** A área e a lista são configuráveis, mas não foram testadas em escala global.
+- **Status IUCN é da avaliação global**, não das listas nacionais (ICMBio), e muda com o tempo.
+- **A API não tem autenticação de usuários.** Há apenas uma chave para as rotas de escrita.
+- **Sem modo offline.** A interface depende da API estar acessível.
+
+## Próximos passos
+
+- Gravações reais do catálogo de acústica passiva da NOAA (NCEI) e um classificador treinado em vez das faixas de frequência.
+- Boias reais (PNBoia / GOOS) no lugar da telemetria simulada.
+- Status nacional do ICMBio ao lado do global.
+- Modo offline com service worker e fila de observações para quem está embarcado.
+- Contas por equipe e permissões por expedição.
+- Ingestão agendada com atualização incremental do OBIS.
 
 ## Licença
 
-Código sob licença MIT. Os dados de terceiros seguem as licenças das fontes, descritas em [docs/data-sources](docs/data-sources/README.md).
+Código sob licença MIT. Os dados de terceiros seguem as licenças das fontes, descritas acima e em [docs/data-sources](docs/data-sources/README.md). As fotos pertencem aos autores indicados em cada imagem.
