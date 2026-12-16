@@ -37,12 +37,15 @@ O fundo é desenhado em canvas: a superfície da água reage ao cursor, o cardum
 
 Outras interações:
 
+- **Sonar de busca (`Ctrl K`):** uma caixa de busca rápida que acha qualquer espécie (pelo nome popular ou científico, sem se preocupar com acento) ou módulo, com foto, e abre com `Enter`.
+- **Diário de mergulho:** na ficha de cada espécie, o botão "Avistei" guarda o animal num diário pessoal. A barra do topo mostra quantos já foram marcados e leva ao catálogo filtrado. Fica só no navegador, sem conta e sem enviar nada ao servidor.
+- **Troca de tela como descida:** ao ir para um módulo mais fundo, a tela atual sobe e some e a próxima chega de baixo; ao voltar para o raso, o movimento se inverte. Desligado para quem pede menos movimento no sistema.
 - **Quem é?** No catálogo, um jogo mostra a foto de uma espécie bem de perto e desfocada; ao responder, a foto se abre inteira com o crédito. Conta acertos e sequência, e aceita as teclas 1 a 4.
 - **Lanterna nos cards:** um facho de luz segue o cursor sobre cada espécie, e a foto acompanha o movimento.
 - **Ordenação** por número de registros, nome ou grau de ameaça.
 - **Foto ampliada** na ficha da espécie, com autor e licença.
 - **Onda ao clicar** em botões, filtros e cards.
-- **Atalhos de teclado:** 1 a 6 levam aos módulos, `/` vai para a busca, `?` mostra todos os atalhos e `Esc` fecha janelas.
+- **Atalhos de teclado:** `Ctrl K` abre o sonar, 1 a 6 levam aos módulos, `/` vai para a busca, `?` mostra todos os atalhos e `Esc` fecha janelas.
 
 | | |
 | --- | --- |
