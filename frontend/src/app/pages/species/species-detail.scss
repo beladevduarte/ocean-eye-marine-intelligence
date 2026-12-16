@@ -253,3 +253,20 @@ dl {
 }
 
 @keyframes open { from { opacity: 0; transform: scale(0.96); } }
+
+/* Botão do diário: contorno coral até marcar, fundo coral leve depois (o coral cheio fica para a ação principal). */
+.btn.log {
+  border-color: var(--accent-warm);
+  background: transparent;
+  color: var(--accent-warm);
+
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+
+  &:not(.on):hover { background: rgba(255, 154, 118, 0.12); }
+
+  &.on {
+    background: rgba(255, 154, 118, 0.18);
+    color: var(--accent-warm);
+    svg circle { fill: currentColor; }
+  }
+}

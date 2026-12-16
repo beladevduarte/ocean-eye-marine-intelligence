@@ -19,6 +19,10 @@
       <p class="names"><em>{{ s.scientificName }}</em> · {{ s.commonNameEn }}</p>
       <p class="desc">{{ s.description }}</p>
       <div class="links">
+        <button type="button" class="btn log" [class.on]="logbook.seen().has(s.id)" [attr.aria-pressed]="logbook.seen().has(s.id)" (click)="logbook.toggle(s.id)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7S5 17 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+          @if (logbook.seen().has(s.id)) { No seu diário } @else { Avistei }
+        </button>
         <a class="btn" [routerLink]="['/mapa']" [queryParams]="{ especie: s.id }">Ver no mapa</a>
         <a class="btn ghost" [href]="s.wormsUrl" target="_blank" rel="noopener">WoRMS</a>
         <a class="btn ghost" [href]="s.obisUrl" target="_blank" rel="noopener">OBIS</a>

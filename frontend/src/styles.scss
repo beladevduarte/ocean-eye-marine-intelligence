@@ -288,3 +288,35 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 
 @keyframes ripple { to { transform: scale(1); opacity: 0; } }
+
+/*
+ * Troca de tela como descida na coluna d'água: indo mais fundo, a tela antiga sobe e some
+ * e a nova chega de baixo; subindo, o contrário. Só o conteúdo se move; barra e régua ficam.
+ */
+.content { view-transition-name: page; }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.25s; }
+
+::view-transition-old(page) { animation: 0.32s cubic-bezier(0.4, 0, 1, 1) both page-out; }
+::view-transition-new(page) { animation: 0.46s cubic-bezier(0.2, 0.8, 0.2, 1) 0.06s both page-in; }
+
+:root[data-dive='up'] {
+  &::view-transition-old(page) { animation-name: page-out-up; }
+  &::view-transition-new(page) { animation-name: page-in-up; }
+}
+
+@keyframes page-out { to { opacity: 0; transform: translateY(-48px); filter: blur(6px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(64px); filter: blur(8px); } }
+@keyframes page-out-up { to { opacity: 0; transform: translateY(48px); filter: blur(6px); } }
+@keyframes page-in-up { from { opacity: 0; transform: translateY(-64px); filter: blur(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Barra e régua ganham camada própria para ficarem por cima do conteúdo que se move. */
+.topbar { view-transition-name: topbar; }
+.rail { view-transition-name: rail; }

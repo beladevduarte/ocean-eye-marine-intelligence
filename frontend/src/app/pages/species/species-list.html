@@ -25,6 +25,9 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /><path d="M9 9.5a2 2 0 1 1 2.5 2c-.5.2-.5.6-.5 1" /></svg>
     Quem é? Jogo de fotos
   </button>
+  <button type="button" class="chip diary" [attr.aria-pressed]="diaryOnly()" (click)="diaryOnly.set(!diaryOnly())">
+    Meu diário <span class="mono">{{ logbook.count() }}</span>
+  </button>
   <button type="button" class="chip danger" [attr.aria-pressed]="threatenedOnly()" (click)="threatenedOnly.set(!threatenedOnly())">
     Só ameaçadas (VU, EN, CR)
   </button>
@@ -54,6 +57,7 @@
     <a class="card panel" [routerLink]="['/especies', s.id]" [style.--c]="familyOf(s.group).color" [style.animation-delay.ms]="i * 35"
        (pointermove)="track($event)">
       <div class="photo">
+        @if (logbook.seen().has(s.id)) { <span class="stamp">Avistada</span> }
         @if (photoOf(s.scientificName); as p) {
           <img [src]="p.url" [alt]="s.commonName" loading="lazy" />
           <span class="photo-credit">© {{ p.author }} · {{ p.license }}</span>
@@ -79,7 +83,11 @@
         <div class="skeleton" style="height: 330px"></div>
       }
     } @else {
-      <p class="panel empty">Nenhuma espécie com esses filtros.</p>
+      @if (diaryOnly() && logbook.count() === 0) {
+        <p class="panel empty">Seu diário ainda está vazio. Abra a ficha de uma espécie e marque "Avistei" para guardar aqui.</p>
+      } @else {
+        <p class="panel empty">Nenhuma espécie com esses filtros.</p>
+      }
     }
   }
 </div>

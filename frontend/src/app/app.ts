@@ -1,6 +1,6 @@
 import { ApplicationConfig, ChangeDetectionStrategy, Component, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient, withFetch } from '@angular/common/http';
-import { Routes, provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { ActivatedRouteSnapshot, Routes, ViewTransitionInfo, provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { Shell } from './layout/shell';
 
 const routes: Routes = [
@@ -15,6 +15,26 @@ const routes: Routes = [
   { path: '**', redirectTo: 'painel' },
 ];
 
+function depthOf(route: ActivatedRouteSnapshot): number {
+  let r = route;
+  while (r.firstChild) r = r.firstChild;
+  return (r.data['depth'] as number | undefined) ?? 0;
+}
+
+/**
+ * Indo para uma tela mais funda o conteúdo sobe (a gente afunda); voltando para o raso ele
+ * desce. O CSS lê a direção em html[data-dive].
+ */
+export function diveDirection(from: number, to: number): 'down' | 'up' | 'level' {
+  return to > from ? 'down' : to < from ? 'up' : 'level';
+}
+
+function markDirection({ transition, from, to }: ViewTransitionInfo): void {
+  const root = document.documentElement;
+  root.dataset['dive'] = diveDirection(depthOf(from), depthOf(to));
+  transition.finished.finally(() => delete root.dataset['dive']);
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -24,6 +44,7 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'top' }),
+      withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: markDirection }),
     ),
   ],
 };

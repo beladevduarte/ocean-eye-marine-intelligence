@@ -3,29 +3,18 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, fromEvent, map } from 'rxjs';
 import { DepthState, railPosition, zoneName } from '../core/depth';
+import { Logbook } from '../core/logbook';
 import { OceanBackdrop } from './ocean-backdrop';
+import { SonarSearch } from './sonar-search';
+import { STATIONS } from './stations';
 
-export interface Station {
-  path: string;
-  label: string;
-  depth: number;
-}
-
-/** Os módulos são estações de mergulho: cada um mora numa profundidade. */
-export const STATIONS: Station[] = [
-  { path: '/painel', label: 'Painel', depth: 0 },
-  { path: '/expedicoes', label: 'Expedições', depth: 5 },
-  { path: '/mapa', label: 'Mapa', depth: 120 },
-  { path: '/especies', label: 'Espécies', depth: 400 },
-  { path: '/oceanografia', label: 'Oceanografia', depth: 700 },
-  { path: '/acustica', label: 'Acústica', depth: 1000 },
-];
+export { STATIONS, type Station } from './stations';
 
 const TICKS = [0, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, OceanBackdrop],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, OceanBackdrop, SonarSearch],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
@@ -46,7 +35,10 @@ export class Shell {
   protected readonly aboveWater = computed(() => this.depth.waterline() > 0.08);
   protected readonly scrolled = signal(false);
   protected readonly help = signal(false);
+  protected readonly sonar = signal(false);
+  protected readonly logbook = inject(Logbook);
   protected readonly shortcuts = [
+    { keys: 'Ctrl K', label: 'Sonar: buscar um animal ou um módulo' },
     ...STATIONS.map((s, i) => ({ keys: String(i + 1), label: `Ir para ${s.label} (${s.depth.toLocaleString('pt-BR')} m)` })),
     { keys: '/', label: 'Buscar no catálogo' },
     { keys: '?', label: 'Mostrar ou esconder estes atalhos' },
@@ -71,7 +63,10 @@ export class Shell {
       });
 
     // Fecha a ajuda de atalhos ao trocar de tela.
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => this.help.set(false));
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
+      this.help.set(false);
+      this.sonar.set(false);
+    });
 
     fromEvent(window, 'scroll', { passive: true })
       .pipe(takeUntilDestroyed())
@@ -80,7 +75,14 @@ export class Shell {
 
   /** 1 a 6 levam aos módulos; ? abre a ajuda. Nada disso dispara enquanto se digita. */
   protected onKey(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // Ctrl+K (ou Cmd+K) abre o sonar de qualquer lugar, inclusive de dentro de um campo.
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.help.set(false);
+      this.sonar.update((v) => !v);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || this.sonar()) return;
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('input, textarea, select, [contenteditable]')) return;
     if (event.key === '?') {

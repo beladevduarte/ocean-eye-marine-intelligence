@@ -15,6 +15,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { OceanEyeApi } from '../../core/api.service';
+import { Logbook } from '../../core/logbook';
 import { formatDepth, formatNumber, formatRecordDate } from '../../core/format';
 import { Occurrence } from '../../core/models';
 import { photoOf } from '../../core/photos';
@@ -37,6 +38,7 @@ export class SpeciesDetail {
   readonly id = input.required({ transform: numberAttribute });
 
   private readonly api = inject(OceanEyeApi);
+  protected readonly logbook = inject(Logbook);
   private readonly mapEl = viewChild<ElementRef<HTMLDivElement>>('map');
 
   protected readonly species = rxResource({ params: () => this.id(), stream: ({ params }) => this.api.speciesDetail(params) });
