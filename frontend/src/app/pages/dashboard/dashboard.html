@@ -103,7 +103,7 @@
           </div>
           <div class="when">
             <span>{{ fmt.formatRecordDate(o.eventDate, o.year) }}</span>
-            <span class="source-badge obis">{{ o.source === 'obis' ? 'OBIS' : 'Expedição' }}</span>
+            <span [class]="'source-badge ' + o.source">{{ o.source === 'obis' ? 'OBIS' : 'Expedição' }}</span>
           </div>
         </li>
       }

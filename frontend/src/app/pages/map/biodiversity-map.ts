@@ -40,7 +40,9 @@ export class BiodiversityMap {
 
   // Filtros
   protected readonly activeFamilies = signal<Set<Family>>(new Set(FAMILIES.map((f) => f.id)));
-  protected readonly speciesId = signal<number | null>(null);
+  protected readonly speciesId = signal<number | null>(
+    Number(this.route.snapshot.queryParamMap.get('especie')) || null,
+  );
   protected readonly fromYear = signal<number | null>(null);
   protected readonly toYear = signal<number | null>(null);
   protected readonly bbox = signal<string | null>(this.route.snapshot.queryParamMap.get('bbox'));

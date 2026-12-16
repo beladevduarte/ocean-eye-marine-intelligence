@@ -1,0 +1,102 @@
+<a class="back" routerLink="/especies">← Catálogo</a>
+
+@if (species.value(); as s) {
+  <section class="hero panel" [style.--c]="color()">
+    <div class="swim" aria-hidden="true">
+      <app-silhouette [group]="s.group" class="big" />
+    </div>
+    <div class="hero-text">
+      <span class="eyebrow">{{ GROUPS[s.group].label }} · AphiaID {{ s.aphiaId }}</span>
+      <h1>{{ s.commonName }}</h1>
+      <p class="names"><em>{{ s.scientificName }}</em> · {{ s.commonNameEn }}</p>
+      <p class="desc">{{ s.description }}</p>
+      <div class="links">
+        <a class="btn" [routerLink]="['/mapa']" [queryParams]="{ especie: s.id }">Ver no mapa</a>
+        <a class="btn ghost" [href]="s.wormsUrl" target="_blank" rel="noopener">WoRMS</a>
+        <a class="btn ghost" [href]="s.obisUrl" target="_blank" rel="noopener">OBIS</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="panel card status">
+      <span class="eyebrow">Conservação</span>
+      <h2>Lista Vermelha da IUCN</h2>
+      <app-iucn-badge [status]="s.status" />
+      <ol class="scale" aria-label="Escala da IUCN">
+        @for (step of scale; track step.id) {
+          <li [class]="step.level + (step.id === s.status ? ' current' : '')">
+            <span class="code mono">{{ step.code }}</span>
+            <span class="lbl">{{ step.label }}</span>
+          </li>
+        }
+      </ol>
+      <p class="note">Avaliação global de {{ s.statusAssessmentYear }}. O status muda com novas avaliações: confira na IUCN antes de citar.</p>
+    </section>
+
+    <section class="panel card facts">
+      <span class="eyebrow">Registros guardados</span>
+      <h2>O que os dados mostram</h2>
+      <dl>
+        <div><dt>Registros</dt><dd class="mono big-num">{{ fmt.formatNumber(s.occurrenceCount) }}</dd></div>
+        <div><dt>Período</dt><dd class="mono">{{ s.firstRecordYear ?? '—' }} – {{ s.lastRecordYear ?? '—' }}</dd></div>
+        <div><dt>Comprimento máximo</dt><dd class="mono">{{ s.maxLengthMeters ? s.maxLengthMeters + ' m' : '—' }}</dd></div>
+        <div><dt>Habitat</dt><dd>{{ s.habitat ?? '—' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel card column-card">
+      <span class="eyebrow">Coluna d'água</span>
+      <h2>Profundidade registrada</h2>
+      <div class="column" role="img"
+           [attr.aria-label]="depthBand() ? 'Registros entre ' + fmt.formatDepth(s.minDepthMeters) + ' e ' + fmt.formatDepth(s.maxDepthMeters) : 'Sem profundidade informada'">
+        @for (t of columnTicks; track t.m) {
+          <span class="tick mono" [style.top.%]="t.top">{{ t.m }} m</span>
+        }
+        @if (depthBand(); as band) {
+          <span class="band" [style.top.%]="band.top" [style.height.%]="band.height"></span>
+        }
+      </div>
+      <p class="note">
+        @if (depthBand()) {
+          Entre {{ fmt.formatDepth(s.minDepthMeters) }} e {{ fmt.formatDepth(s.maxDepthMeters) }} nos registros que informam profundidade.
+        } @else {
+          Os registros desta espécie não informam profundidade.
+        }
+      </p>
+    </section>
+
+    <section class="panel card trend">
+      <span class="eyebrow">Ao longo do tempo</span>
+      <h2>Registros por ano</h2>
+      <app-trend-chart [data]="trends.value() ?? []" [height]="200" [ariaLabel]="'Registros por ano de ' + s.commonName" />
+    </section>
+
+    <section class="panel card map-card">
+      <span class="eyebrow">Distribuição</span>
+      <h2>Onde já foi registrada</h2>
+      <div #map class="mini-map"></div>
+      <p class="note">Pontos históricos de {{ fmt.formatNumber(records.value()?.length ?? 0) }} registros. Não indicam a posição atual dos animais.</p>
+    </section>
+
+    <section class="panel card datasets">
+      <span class="eyebrow">Origem</span>
+      <h2>Principais conjuntos de dados</h2>
+      <ul>
+        @for (d of s.topDatasets; track d.name) {
+          <li>
+            <span class="source-badge obis">OBIS</span>
+            <span class="d-name">{{ d.name }}</span>
+            <span class="mono d-n">{{ fmt.formatNumber(d.records) }}</span>
+          </li>
+        } @empty {
+          <li class="empty-li">Nenhum registro guardado ainda.</li>
+        }
+      </ul>
+    </section>
+  </div>
+} @else if (species.error()) {
+  <p class="panel error-state">Espécie não encontrada.</p>
+} @else {
+  <div class="skeleton" style="height: 280px"></div>
+}
