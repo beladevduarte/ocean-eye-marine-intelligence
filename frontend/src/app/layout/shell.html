@@ -13,12 +13,17 @@
   </a>
 
   <nav aria-label="Módulos">
-    @for (s of stations; track s.path) {
-      <a [routerLink]="s.path" routerLinkActive="active" #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null">
+    @for (s of stations; track s.path; let i = $index) {
+      <a [routerLink]="s.path" routerLinkActive="active" #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null"
+         [attr.aria-keyshortcuts]="i + 1" [title]="'Atalho: ' + (i + 1)">
         {{ s.label }}
       </a>
     }
   </nav>
+
+  <button type="button" class="keys-btn" (click)="help.set(!help())" [attr.aria-expanded]="help()" aria-controls="atalhos" aria-keyshortcuts="?" title="Atalhos de teclado (?)">
+    <span class="mono">?</span><span class="sr-only">Atalhos de teclado</span>
+  </button>
 
   <div class="depth" aria-live="polite">
     <span class="meters mono">{{ depth.meters().toLocaleString('pt-BR') }}<small> m</small></span>
@@ -41,6 +46,20 @@
     <div class="you" [style.top.%]="marker()" aria-hidden="true"><b class="mono">{{ depth.meters() }} m</b></div>
   </div>
 </aside>
+
+@if (help()) {
+  <div class="keys-scrim" (click)="help.set(false)"></div>
+  <section id="atalhos" class="keys-card" role="dialog" aria-label="Atalhos de teclado">
+    <span class="eyebrow">Atalhos</span>
+    <h2>Navegue sem tirar as mãos do teclado</h2>
+    <dl>
+      @for (k of shortcuts; track k.keys) {
+        <div><dt><kbd class="mono">{{ k.keys }}</kbd></dt><dd>{{ k.label }}</dd></div>
+      }
+    </dl>
+    <button type="button" class="btn ghost" (click)="help.set(false)">Fechar</button>
+  </section>
+}
 
 <main id="conteudo" class="content">
   <router-outlet />

@@ -20,7 +20,8 @@
   --accent: #7fd6c2;
   --accent-2: #b9efe0;
   --accent-warm: #ff9a76;
-  --radius: 6px;
+  --radius: 20px;
+  --radius-sm: 14px;
 
   /* Status reservados (IUCN, alertas). Nunca usados como cor de série. */
   --good: #0aac23;
@@ -110,7 +111,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 26px 28px 24px;
   background: linear-gradient(180deg, rgba(3, 18, 28, 0.92), rgba(3, 18, 28, 0.82));
   border-left: 3px solid var(--accent);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border-radius: var(--radius);
 
   h1 { margin-top: 8px; }
   p { margin: 10px 0 0; color: var(--text-2); max-width: 72ch; line-height: 1.55; }
@@ -167,8 +168,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .input {
   width: 100%;
-  padding: 10px 14px;
-  border-radius: var(--radius);
+  padding: 10px 16px;
+  border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: rgba(2, 12, 20, 0.75);
   color: var(--text);
@@ -183,7 +184,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   align-items: center;
   gap: 5px;
   padding: 1px 7px;
-  border-radius: 3px;
+  border-radius: 999px;
+  padding-inline: 9px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   border: 1px solid currentColor;
@@ -254,7 +256,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   background: rgba(4, 20, 30, 0.96);
   border: 1px solid var(--line-strong);
   color: var(--text);
-  border-radius: 4px;
+  border-radius: 12px;
+  padding: 6px 10px;
   box-shadow: none;
   font-size: 0.8rem;
 
@@ -270,3 +273,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Onda d'água ao clicar: o anel nasce no ponto do clique e se desfaz. */
+.btn, .chip, a.card, .option, .sorter button { position: relative; overflow: hidden; }
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(185, 239, 224, 0.55);
+  background: radial-gradient(circle, rgba(185, 239, 224, 0.18), transparent 60%);
+  transform: scale(0);
+  pointer-events: none;
+  animation: ripple 0.7s ease-out forwards;
+}
+
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }

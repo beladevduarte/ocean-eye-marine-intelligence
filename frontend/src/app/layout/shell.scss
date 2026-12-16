@@ -19,7 +19,7 @@
   z-index: 20;
   height: var(--topbar);
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   align-items: center;
   gap: 24px;
   padding: 0 24px 0 22px;
@@ -155,7 +155,7 @@ nav {
 
   span {
     padding: 2px 8px;
-    border-radius: 3px;
+    border-radius: 999px;
     background: rgba(3, 17, 26, 0.92);
     color: var(--text);
     font-size: 0.75rem;
@@ -221,14 +221,72 @@ nav {
 }
 
 @media (max-width: 1100px) {
-  .topbar { grid-template-columns: auto 1fr; }
+  .topbar { grid-template-columns: auto 1fr auto; }
   .depth { display: none; }
 }
 
 @media (max-width: 760px) {
   .rail { display: none; }
+  .keys-btn { display: none; }
   .topbar { grid-template-columns: 1fr; height: auto; padding: 10px 14px; gap: 6px; }
   nav { justify-content: flex-start; }
   .content { padding: 120px 16px 32px; }
   .foot { padding: 0 16px 28px; }
 }
+
+.keys-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(3, 18, 28, 0.6);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, transform 0.2s;
+
+  &:hover, &[aria-expanded='true'] { border-color: var(--accent); color: var(--accent); transform: rotate(-8deg); }
+}
+
+.keys-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(1, 8, 14, 0.55);
+  animation: fade 0.2s both;
+}
+
+.keys-card {
+  position: fixed;
+  z-index: 41;
+  top: calc(var(--topbar) + 14px);
+  right: 24px;
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 24px 20px;
+  border-radius: 26px;
+  border: 1px solid var(--line-strong);
+  background: rgba(3, 17, 26, 0.97);
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  animation: drop 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  h2 { margin: 6px 0 14px; font-size: 1.45rem; }
+  dl { display: grid; gap: 8px; margin: 0 0 18px; }
+  dl div { display: grid; grid-template-columns: 52px 1fr; align-items: center; }
+  dd { margin: 0; color: var(--text-2); font-size: 0.88rem; }
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 10px;
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 2px;
+    color: var(--accent-2);
+    font-size: 0.8rem;
+  }
+}
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
