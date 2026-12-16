@@ -5,7 +5,9 @@ import {
   ElementRef,
   computed,
   effect,
+  afterNextRender,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -55,6 +57,9 @@ export class Acoustics {
   private readonly api = inject(OceanEyeApi);
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly player = viewChild<ElementRef<HTMLAudioElement>>('player');
+
+  /** `?exemplo=jubarte|golfinho|fin` abre a tela já com um sinal carregado. */
+  readonly exemplo = input<string>();
 
   protected readonly SAMPLES = SAMPLES;
   protected readonly BANDS = BANDS;
@@ -121,6 +126,11 @@ export class Acoustics {
   protected readonly highlighted = signal<number | null>(null);
 
   constructor() {
+    afterNextRender(() => {
+      const kind = { jubarte: 'humpback', golfinho: 'dolphin', fin: 'fin' }[this.exemplo() ?? ''] as SyntheticKind | undefined;
+      if (kind) this.loadSample(kind);
+    });
+
     effect(() => {
       const spec = this.spec();
       const el = this.canvas()?.nativeElement;
