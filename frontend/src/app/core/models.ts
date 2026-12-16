@@ -250,3 +250,24 @@ export interface OceanAlert {
   origin: DataOrigin;
   at: string;
 }
+
+export interface AcousticDetection {
+  band: string;
+  label: string;
+  start_s: number;
+  end_s: number;
+  peak_hz: number;
+  snr_db: number;
+  confidence: number;
+}
+
+export interface AcousticAnalysis {
+  sample_rate: number;
+  duration_s: number;
+  channels: number;
+  detections: AcousticDetection[];
+  band_energy_db: Record<string, number>;
+  notes: string[];
+  fileName: string;
+  experimental: boolean;
+}
