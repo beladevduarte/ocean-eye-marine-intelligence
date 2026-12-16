@@ -28,6 +28,12 @@ export class Dashboard {
   protected readonly latest = rxResource({ stream: () => this.api.occurrences({ limit: 7 }) });
   protected readonly threatened = rxResource({ stream: () => this.api.species({ threatenedOnly: true }) });
 
+  protected readonly alerts = rxResource({ stream: () => this.api.alerts() });
+
+  protected readonly severityLabel = { critical: 'crítico', warning: 'atenção', info: 'informativo' };
+  protected readonly originLabel = { measured: 'Medido · NOAA', simulated: 'Simulado', field: 'Campo', demo: 'Demonstração' };
+  protected readonly originClass = { measured: 'obis', simulated: 'simulated', field: 'expedition', demo: 'simulated' };
+
   protected readonly focused = signal<Hotspot | null>(null);
 
   protected readonly groups = computed(() => {

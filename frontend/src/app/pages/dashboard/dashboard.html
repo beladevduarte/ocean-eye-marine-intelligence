@@ -45,6 +45,35 @@
   </div>
 </section>
 
+<section class="panel card alerts" aria-live="polite">
+  <header>
+    <div>
+      <span class="eyebrow">Inteligência e alertas</span>
+      <h2>O que pede atenção agora</h2>
+    </div>
+    <span class="alert-count mono">{{ alerts.value()?.length ?? 0 }}</span>
+  </header>
+  <div class="alert-list">
+    @for (a of alerts.value(); track a.id) {
+      <article class="alert" [class]="'alert ' + a.severity">
+        <span class="sev" aria-hidden="true">{{ a.severity === 'critical' ? '!' : a.severity === 'warning' ? '▲' : 'i' }}</span>
+        <div>
+          <span class="cat">{{ a.category }} · <span class="sr-only">gravidade </span>{{ severityLabel[a.severity] }}</span>
+          <strong>{{ a.title }}</strong>
+          <p>{{ a.detail }}</p>
+        </div>
+        <span [class]="'source-badge ' + originClass[a.origin]">{{ originLabel[a.origin] }}</span>
+      </article>
+    } @empty {
+      @if (alerts.isLoading()) {
+        <div class="skeleton" style="height: 70px"></div>
+      } @else {
+        <p class="calm">Nenhum alerta. Mar dentro do esperado nas estações monitoradas.</p>
+      }
+    }
+  </div>
+</section>
+
 <div class="grid">
   <section class="panel card trend">
     <header>
