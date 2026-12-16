@@ -94,7 +94,7 @@ const PAD = { top: 14, right: 14, bottom: 24, left: 42 };
 export class LineChart {
   readonly data = input.required<ChartPoint[]>();
   readonly unit = input('');
-  readonly color = input('#4fd8ff');
+  readonly color = input('#7fd6c2');
   readonly dashed = input(false);
   readonly height = input(190);
   readonly decimals = input(1);

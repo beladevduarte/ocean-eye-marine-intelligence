@@ -36,8 +36,8 @@
     cursor: pointer;
     transition: all 0.2s;
 
-    &:hover { background: rgba(79, 216, 255, 0.06); }
-    &.active { border-color: rgba(79, 216, 255, 0.5); background: rgba(79, 216, 255, 0.1); }
+    &:hover { background: rgba(127, 214, 194, 0.06); }
+    &.active { border-color: rgba(127, 214, 194, 0.5); background: rgba(127, 214, 194, 0.1); }
   }
 
   .loading { padding: 14px; color: var(--text-3); font-size: 0.85rem; }

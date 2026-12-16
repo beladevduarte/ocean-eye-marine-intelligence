@@ -51,11 +51,11 @@ const AREA = { minLon: -55, maxLon: -25, minLat: -35, maxLat: 6 };
     :host { display: block; }
     .sonar { position: relative; width: 100%; max-width: 340px; aspect-ratio: 1; margin: 0 auto; }
     svg { width: 100%; height: 100%; display: block; }
-    .rim { stroke: rgba(79, 216, 255, 0.4); stroke-width: 1.5; }
-    .ring { fill: none; stroke: rgba(79, 216, 255, 0.14); }
+    .rim { stroke: rgba(127, 214, 194, 0.4); stroke-width: 1.5; }
+    .ring { fill: none; stroke: rgba(127, 214, 194, 0.14); }
     .beam {
       position: absolute; inset: 12px; border-radius: 50%; pointer-events: none;
-      background: conic-gradient(from 0deg, rgba(79, 216, 255, 0.45), rgba(79, 216, 255, 0.08) 40deg, transparent 70deg);
+      background: conic-gradient(from 0deg, rgba(127, 214, 194, 0.45), rgba(127, 214, 194, 0.08) 40deg, transparent 70deg);
       animation: sweep var(--sweep) linear infinite;
       mask: radial-gradient(circle, #000 69%, transparent 70.5%);
     }

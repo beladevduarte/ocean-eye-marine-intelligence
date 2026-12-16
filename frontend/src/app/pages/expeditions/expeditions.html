@@ -1,11 +1,11 @@
-<section class="page-head panel">
+<header class="page-head">
   <div>
     <span class="eyebrow">Central de expedições · superfície</span>
     <h1>Missões, embarcações e diário de bordo</h1>
     <p>Cada avistamento registrado aqui também entra no mapa de biodiversidade como registro de expedição.</p>
   </div>
   <button type="button" class="btn" (click)="creating.set(!creating())">{{ creating() ? 'Cancelar' : '+ Nova missão' }}</button>
-</section>
+</header>
 
 @if (creating()) {
   <form class="panel create" (ngSubmit)="saveExpedition()">
