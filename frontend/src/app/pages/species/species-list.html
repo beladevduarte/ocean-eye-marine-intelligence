@@ -1,0 +1,62 @@
+<section class="page-head panel">
+  <div>
+    <span class="eyebrow">Catálogo · zona mesopelágica</span>
+    <h1>Espécies acompanhadas</h1>
+    <p>Fichas com nome científico do WoRMS, status de conservação da IUCN e os registros reais guardados de cada espécie.</p>
+  </div>
+  <label class="search">
+    <span class="sr-only">Buscar espécie</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+    <input class="input" type="search" placeholder="Buscar por nome popular ou científico"
+           [value]="query()" (input)="query.set($any($event.target).value)" />
+  </label>
+</section>
+
+<div class="toolbar">
+  <button type="button" class="chip" [attr.aria-pressed]="group() === null" (click)="group.set(null)">Todos</button>
+  @for (g of groupOptions(); track g.id) {
+    <button type="button" class="chip" [attr.aria-pressed]="group() === g.id" (click)="group.set(group() === g.id ? null : g.id)">
+      <app-silhouette [group]="g.id" class="chip-sil" />{{ g.label }}
+    </button>
+  }
+  <span class="spacer"></span>
+  <button type="button" class="chip danger" [attr.aria-pressed]="threatenedOnly()" (click)="threatenedOnly.set(!threatenedOnly())">
+    Só ameaçadas (VU, EN, CR)
+  </button>
+</div>
+
+@if (species.error()) {
+  <p class="panel error-state">Não foi possível carregar o catálogo. Verifique se a API está rodando.</p>
+}
+
+<div class="cards">
+  @for (s of filtered(); track s.id; let i = $index) {
+    <a class="card panel" [routerLink]="['/especies', s.id]" [style.--c]="familyOf(s.group).color"
+       [style.animation-delay.ms]="i * 40" (pointermove)="tilt($event)" (pointerleave)="resetTilt($event)">
+      <div class="glare" aria-hidden="true"></div>
+      <div class="art">
+        <app-silhouette [group]="s.group" class="sil" />
+        <span class="bubbles" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div class="body">
+        <span class="group">{{ GROUPS[s.group].label }}</span>
+        <h2>{{ s.commonName }}</h2>
+        <em>{{ s.scientificName }}</em>
+        <div class="foot">
+          <app-iucn-badge [status]="s.status" />
+          <span class="records mono" title="Registros de ocorrência guardados">
+            {{ formatNumber(s.occurrenceCount) }}<small> reg.</small>
+          </span>
+        </div>
+      </div>
+    </a>
+  } @empty {
+    @if (species.isLoading()) {
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="skeleton" style="height: 250px"></div>
+      }
+    } @else {
+      <p class="panel empty">Nenhuma espécie com esses filtros.</p>
+    }
+  }
+</div>
