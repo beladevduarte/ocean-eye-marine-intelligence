@@ -57,8 +57,9 @@ public static class ExpeditionEndpoints
         return api;
     }
 
-    private static IQueryable<ExpeditionSummaryDto> Summaries(OceanEyeDbContext db) =>
-        db.Expeditions.AsNoTracking().Select(e => new ExpeditionSummaryDto(
+    /// <summary>Totais por missão. Filtre antes de projetar: o PostgreSQL não traduz um Where sobre o DTO.</summary>
+    private static IQueryable<ExpeditionSummaryDto> Summaries(OceanEyeDbContext db, int? id = null) =>
+        db.Expeditions.AsNoTracking().Where(e => id == null || e.Id == id).Select(e => new ExpeditionSummaryDto(
             e.Id, e.Name, e.Vessel, e.Region, e.Objective, e.Status, e.StartDate, e.EndDate, e.Equipment, e.IsDemo,
             e.Observations.Count,
             e.Observations.Sum(o => (int?)o.Individuals) ?? 0,
@@ -77,7 +78,7 @@ public static class ExpeditionEndpoints
 
     private static async Task<IResult> GetAsync(int id, OceanEyeDbContext db, CancellationToken ct)
     {
-        var summary = await Summaries(db).FirstOrDefaultAsync(e => e.Id == id, ct);
+        var summary = await Summaries(db, id).FirstOrDefaultAsync(ct);
         if (summary is null) return Results.NotFound();
 
         var observations = await db.Observations.AsNoTracking()
