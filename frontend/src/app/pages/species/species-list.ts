@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { OceanEyeApi } from '../../core/api.service';
 import { formatNumber } from '../../core/format';
+import { Logbook } from '../../core/logbook';
 import { photoOf } from '../../core/photos';
 import { SpeciesGroup, SpeciesSummary } from '../../core/models';
 import { GROUPS, GROUP_ORDER, STATUSES, familyOf } from '../../core/taxonomy';
@@ -38,6 +39,10 @@ export class SpeciesList {
   protected readonly threatenedOnly = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('ameacadas'));
   protected readonly sort = signal<SpeciesSort>('records');
   protected readonly playing = signal(false);
+  protected readonly logbook = inject(Logbook);
+  /** ?diario na URL (vem do botão do diário na barra) abre o catálogo filtrado. */
+  readonly diario = input<string>();
+  protected readonly diaryOnly = linkedSignal(() => this.diario() !== undefined);
   private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
 
   protected readonly sorts: { id: SpeciesSort; label: string }[] = [
@@ -54,6 +59,7 @@ export class SpeciesList {
     const list = (this.species.value() ?? []).filter((s) =>
       (!this.group() || s.group === this.group()) &&
       (!this.threatenedOnly() || s.isThreatened) &&
+      (!this.diaryOnly() || this.logbook.has(s.id)) &&
       (!term || normalize(`${s.commonName} ${s.scientificName} ${s.commonNameEn}`).includes(term)));
     return sortSpecies(list, this.sort());
   });
