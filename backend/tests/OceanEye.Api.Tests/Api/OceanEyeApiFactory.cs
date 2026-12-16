@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OceanEye.Api.Features.Acoustics;
 using OceanEye.Api.Integrations.Erddap;
 using OceanEye.Api.Integrations.Obis;
 
@@ -34,10 +35,13 @@ public class OceanEyeApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IObisClient>(Obis);
             services.RemoveAll<ISeaTemperatureSource>();
             services.AddSingleton<ISeaTemperatureSource>(Sst);
+            services.RemoveAll<IAcousticAnalyzer>();
+            services.AddSingleton<IAcousticAnalyzer>(Acoustics);
         });
     }
 
     public FakeSeaTemperature Sst { get; } = new();
+    public FakeAcousticAnalyzer Acoustics { get; } = new();
     protected virtual bool SeedDemo => false;
     protected virtual string? ApiKey => null;
 }
@@ -93,4 +97,20 @@ public class FakeObisClient : IObisClient
         DatasetId = dataset.GetHashCode().ToString(),
         BasisOfRecord = "HumanObservation"
     };
+}
+
+public class FakeAcousticAnalyzer : IAcousticAnalyzer
+{
+    public AcousticResponse? Next { get; set; } = new(System.Net.HttpStatusCode.OK, """{"detections":[],"experimental":true}""");
+    public string? ReceivedName { get; private set; }
+    public long ReceivedBytes { get; private set; }
+
+    public async Task<AcousticResponse?> AnalyzeAsync(Stream audio, string fileName, CancellationToken ct)
+    {
+        using var copy = new MemoryStream();
+        await audio.CopyToAsync(copy, ct);
+        ReceivedName = fileName;
+        ReceivedBytes = copy.Length;
+        return Next;
+    }
 }

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using OceanEye.Api.Data;
+using OceanEye.Api.Features.Acoustics;
 using OceanEye.Api.Features.Alerts;
 using OceanEye.Api.Features.Catalog;
 using OceanEye.Api.Features.Expeditions;
@@ -57,6 +58,13 @@ builder.Services
         o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(40);
     });
 
+builder.Services
+    .AddHttpClient<IAcousticAnalyzer, AcousticClient>(http =>
+    {
+        http.BaseAddress = new Uri(builder.Configuration["Acoustics:BaseUrl"] ?? "http://localhost:8000/");
+        http.Timeout = TimeSpan.FromSeconds(60);
+    });
+
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
 
@@ -94,6 +102,7 @@ api.MapIngestionEndpoints();
 api.MapOceanographyEndpoints();
 api.MapExpeditionEndpoints();
 api.MapAlertEndpoints();
+api.MapAcousticEndpoints();
 
 app.Run();
 
