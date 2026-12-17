@@ -43,4 +43,13 @@ public class Observation
     public string? Notes { get; set; }
     public required string Observer { get; set; }
     public double? WaterTemperatureC { get; set; }
+
+    /// <summary>Equipamento usado no registro (binóculo, hidrofone, drone...). Livre, até 120 caracteres.</summary>
+    public string? Equipment { get; set; }
+
+    /// <summary>
+    /// Identificador gerado no aparelho de campo no momento do registro. Com ele o envio pode ser
+    /// repetido quantas vezes for preciso (sinal caindo no meio do caminho) sem duplicar o avistamento.
+    /// </summary>
+    public Guid? ClientId { get; set; }
 }

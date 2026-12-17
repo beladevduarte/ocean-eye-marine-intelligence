@@ -208,6 +208,8 @@ export interface ObservationRecord {
   notes: string | null;
   observer: string;
   waterTemperatureC: number | null;
+  equipment: string | null;
+  clientId: string | null;
 }
 
 export interface ExpeditionDetail {
@@ -235,6 +237,10 @@ export interface NewObservation {
   notes: string | null;
   observer: string;
   waterTemperatureC: number | null;
+  /** Equipamento usado no registro (binóculo, hidrofone, drone...). */
+  equipment: string | null;
+  /** Gerado no aparelho; permite reenviar sem duplicar. */
+  clientId: string;
 }
 
 export type AlertSeverity = 'info' | 'warning' | 'critical';

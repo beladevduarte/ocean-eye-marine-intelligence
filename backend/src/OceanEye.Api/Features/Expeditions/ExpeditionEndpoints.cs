@@ -15,7 +15,7 @@ public record ExpeditionSummaryDto(
 public record ObservationDto(
     int Id, int SpeciesId, string CommonName, string ScientificName, SpeciesGroup Group, ConservationStatus Status,
     DateTimeOffset ObservedAt, double Latitude, double Longitude, int Individuals,
-    string? Behavior, string? Notes, string Observer, double? WaterTemperatureC);
+    string? Behavior, string? Notes, string Observer, double? WaterTemperatureC, string? Equipment, Guid? ClientId);
 
 public record ExpeditionDetailDto(ExpeditionSummaryDto Expedition, IReadOnlyList<ObservationDto> Observations);
 
@@ -37,7 +37,9 @@ public record CreateObservationRequest(
     string? Behavior,
     string? Notes,
     string Observer,
-    double? WaterTemperatureC);
+    double? WaterTemperatureC,
+    string? Equipment = null,
+    Guid? ClientId = null);
 
 public record UpdateStatusRequest(ExpeditionStatus Status);
 
@@ -86,7 +88,7 @@ public static class ExpeditionEndpoints
             .OrderByDescending(o => o.ObservedAt)
             .Select(o => new ObservationDto(
                 o.Id, o.SpeciesId, o.Species!.CommonName, o.Species.ScientificName, o.Species.Group, o.Species.Status,
-                o.ObservedAt, o.Location.Y, o.Location.X, o.Individuals, o.Behavior, o.Notes, o.Observer, o.WaterTemperatureC))
+                o.ObservedAt, o.Location.Y, o.Location.X, o.Individuals, o.Behavior, o.Notes, o.Observer, o.WaterTemperatureC, o.Equipment, o.ClientId))
             .ToListAsync(ct);
 
         return Results.Ok(new ExpeditionDetailDto(summary, observations));
@@ -136,9 +138,17 @@ public static class ExpeditionEndpoints
         var expedition = await db.Expeditions.FirstOrDefaultAsync(e => e.Id == id, ct);
         if (expedition is null) return Results.NotFound();
 
+        // Reenvio do mesmo registro de campo: devolve o que já foi gravado, sem duplicar.
+        if (request.ClientId is { } clientId && await ExistingAsync(db, clientId, ct) is { } existing)
+            return existing.ExpeditionId == id
+                ? Results.Ok(new { existing.Id })
+                : Results.Conflict(new { title = "Este registro de campo já foi enviado para outra missão." });
+
         var errors = new Dictionary<string, string[]>();
-        if (expedition.Status == ExpeditionStatus.Completed)
+        if (expedition.Status == ExpeditionStatus.Completed && !RecordedBeforeClosing(request, expedition))
             errors["status"] = ["A missão já foi encerrada."];
+        if (request.Equipment is { Length: > 120 })
+            errors["equipment"] = ["Equipamento com até 120 caracteres."];
         if (request.Latitude is < -90 or > 90 || request.Longitude is < -180 or > 180)
             errors["location"] = ["Latitude entre -90 e 90, longitude entre -180 e 180."];
         if (request.Individuals is < 1 or > 10_000)
@@ -164,12 +174,27 @@ public static class ExpeditionEndpoints
             Behavior = request.Behavior?.Trim(),
             Notes = request.Notes?.Trim(),
             Observer = request.Observer.Trim(),
-            WaterTemperatureC = request.WaterTemperatureC
+            WaterTemperatureC = request.WaterTemperatureC,
+            Equipment = string.IsNullOrWhiteSpace(request.Equipment) ? null : request.Equipment.Trim(),
+            ClientId = request.ClientId
         };
 
         await using var tx = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(ct) : null;
         db.Observations.Add(observation);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (request.ClientId is not null)
+        {
+            // Dois envios do mesmo registro chegaram juntos e o índice único barrou o segundo.
+            // No PostgreSQL a transação fica inválida depois do erro: desfaz antes de consultar.
+            if (tx is not null) await tx.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            var winner = await ExistingAsync(db, request.ClientId.Value, ct);
+            if (winner is null) throw;
+            return Results.Ok(new { winner.Id });
+        }
 
         db.Occurrences.Add(ToOccurrence(observation, expedition));
         await db.SaveChangesAsync(ct);
@@ -177,6 +202,19 @@ public static class ExpeditionEndpoints
 
         return Results.Created($"/api/v1/expeditions/{id}", new { observation.Id });
     }
+
+    private static Task<Observation?> ExistingAsync(OceanEyeDbContext db, Guid clientId, CancellationToken ct) =>
+        db.Observations.AsNoTracking().FirstOrDefaultAsync(o => o.ClientId == clientId, ct);
+
+    /// <summary>
+    /// Missão encerrada ainda aceita o que foi registrado em campo antes do fim: o barco pode ter
+    /// passado dias sem sinal e a missão ter sido encerrada em terra antes de a fila chegar.
+    /// </summary>
+    internal static bool RecordedBeforeClosing(CreateObservationRequest request, Expedition expedition) =>
+        request.ClientId is not null
+        && expedition.EndDate is { } end
+        && DateOnly.FromDateTime(request.ObservedAt.UtcDateTime) <= end
+        && DateOnly.FromDateTime(request.ObservedAt.UtcDateTime) >= expedition.StartDate;
 
     /// <summary>Observação de campo vira ocorrência com origem "expedition", para o mapa e os indicadores.</summary>
     internal static Occurrence ToOccurrence(Observation o, Expedition e) => new()

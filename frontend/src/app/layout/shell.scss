@@ -349,3 +349,23 @@ nav {
   .sonar-btn kbd { display: none; }
   .sonar-btn { padding: 0 10px; }
 }
+
+/* Estado da conexão e da fila de campo. Só aparece quando há algo a dizer. */
+.net {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 154, 118, 0.45);
+  background: rgba(255, 154, 118, 0.1);
+  color: var(--accent-warm);
+  font-size: 0.8rem;
+  text-decoration: none;
+  white-space: nowrap;
+
+  i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  &.off i { background: transparent; border: 2px solid currentColor; }
+  &.bad { border-color: rgba(236, 70, 71, 0.55); background: rgba(236, 70, 71, 0.1); color: #ff8f8f; }
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/favicon.svg", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/**/*.(svg|png|jpg|webp|woff2)"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "fontes",
+      "urls": ["https://fonts.googleapis.com/**", "https://fonts.gstatic.com/**"],
+      "cacheConfig": { "strategy": "performance", "maxSize": 30, "maxAge": "30d" }
+    },
+    {
+      "name": "mapa-do-oceano",
+      "urls": ["https://server.arcgisonline.com/**"],
+      "cacheConfig": { "strategy": "performance", "maxSize": 1500, "maxAge": "30d" }
+    },
+    {
+      "name": "fotos-das-especies",
+      "urls": ["https://inaturalist-open-data.s3.amazonaws.com/**"],
+      "cacheConfig": { "strategy": "performance", "maxSize": 120, "maxAge": "30d" }
+    }
+  ]
+}

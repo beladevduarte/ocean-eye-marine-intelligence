@@ -31,6 +31,8 @@ public class OceanEyeDbContext(DbContextOptions<OceanEyeDbContext> options) : Db
             e.Property(o => o.Behavior).HasMaxLength(200);
             e.Property(o => o.Notes).HasMaxLength(2000);
             e.Property(o => o.Observer).HasMaxLength(60);
+            e.Property(o => o.Equipment).HasMaxLength(120);
+            e.HasIndex(o => o.ClientId).IsUnique();
             e.HasOne(o => o.Species).WithMany().HasForeignKey(o => o.SpeciesId);
         });
 

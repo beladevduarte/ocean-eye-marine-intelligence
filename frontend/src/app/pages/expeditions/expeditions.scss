@@ -235,3 +235,52 @@ textarea.input { resize: vertical; }
   .layout, .split { grid-template-columns: 1fr; }
   .form-grid { grid-template-columns: 1fr; }
 }
+
+/* Modo offline: GPS do aparelho, aviso do botão de salvar e registros ainda na fila. */
+.gps {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+}
+
+.gps-note { color: var(--text-2); }
+
+.submit-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+
+  small { color: var(--text-3); }
+}
+
+.log li.queued {
+  margin: 4px 4px 6px 10px;
+  border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent);
+
+  /* Ponto vazado na linha do tempo: ainda não está no servidor. */
+  &::before { left: -19px; background: var(--surface-solid); border: 2px solid var(--c); box-shadow: none; }
+  border-radius: 16px;
+  background: rgba(127, 214, 194, 0.05);
+
+  &.rejected {
+    border-color: rgba(236, 70, 71, 0.6);
+    background: rgba(236, 70, 71, 0.06);
+  }
+}
+
+.sync-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 154, 118, 0.16);
+  color: var(--accent-warm);
+  font-size: 0.74rem;
+
+  &.bad { background: rgba(236, 70, 71, 0.16); color: #ff8f8f; }
+}
+
+.queued-actions { display: flex; gap: 8px; margin-top: 8px; }
