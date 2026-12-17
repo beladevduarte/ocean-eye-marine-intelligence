@@ -4,6 +4,7 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, Ro
 import { filter, fromEvent, map } from 'rxjs';
 import { DepthState, railPosition, zoneName } from '../core/depth';
 import { Logbook } from '../core/logbook';
+import { FieldSync } from '../core/field-sync';
 import { OceanBackdrop } from './ocean-backdrop';
 import { SonarSearch } from './sonar-search';
 import { STATIONS } from './stations';
@@ -37,6 +38,7 @@ export class Shell {
   protected readonly help = signal(false);
   protected readonly sonar = signal(false);
   protected readonly logbook = inject(Logbook);
+  protected readonly sync = inject(FieldSync);
   protected readonly shortcuts = [
     { keys: 'Ctrl K', label: 'Sonar: buscar um animal ou um módulo' },
     ...STATIONS.map((s, i) => ({ keys: String(i + 1), label: `Ir para ${s.label} (${s.depth.toLocaleString('pt-BR')} m)` })),

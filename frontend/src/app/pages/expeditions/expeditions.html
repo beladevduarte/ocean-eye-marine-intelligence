@@ -69,11 +69,11 @@
         </div>
         <div class="actions">
           @if (e.status === 'planned') {
-            <button type="button" class="btn ghost" (click)="setStatus('active')">Iniciar missão</button>
+            <button type="button" class="btn ghost" (click)="setStatus('active')" [disabled]="!sync.online()" [title]="sync.online() ? '' : 'Precisa de conexão'">Iniciar missão</button>
           }
           @if (e.status === 'active') {
             <button type="button" class="btn" (click)="logging.set(!logging())">{{ logging() ? 'Fechar' : 'Registrar avistamento' }}</button>
-            <button type="button" class="btn ghost" (click)="setStatus('completed')">Encerrar</button>
+            <button type="button" class="btn ghost" (click)="setStatus('completed')" [disabled]="!sync.online()" [title]="sync.online() ? '' : 'Precisa de conexão'">Encerrar</button>
           }
         </div>
       </header>
@@ -86,8 +86,8 @@
         @for (item of e.equipment; track item) { <span class="chip static">{{ item }}</span> }
       </div>
 
-      @if (justSaved()) {
-        <p class="saved" role="status">Avistamento registrado. Ele já aparece no mapa de biodiversidade.</p>
+      @if (savedNote(); as note) {
+        <p class="saved" role="status">{{ note }}</p>
       }
 
       @if (logging()) {
@@ -113,6 +113,13 @@
             <label class="field"><span>Longitude</span>
               <input class="input mono" type="number" step="0.0001" name="lon" required [ngModel]="obs().longitude" (ngModelChange)="patchObs({ longitude: +$event })" />
             </label>
+            <div class="field wide gps">
+              <button type="button" class="btn ghost" (click)="useGps()" [disabled]="locating()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /><circle cx="12" cy="12" r="7" /></svg>
+                {{ locating() ? 'Buscando satélites…' : 'Usar GPS do aparelho' }}
+              </button>
+              @if (gpsNote(); as note) { <small class="gps-note" role="status">{{ note }}</small> }
+            </div>
             <div class="field wide">
               <span>Ou clique no mapa onde o animal foi visto</span>
               <div #picker class="picker"></div>
@@ -122,6 +129,10 @@
             </label>
             <label class="field"><span>Temperatura da água (°C)</span>
               <input class="input mono" type="number" step="0.1" name="temp" [ngModel]="obs().waterTemperatureC" (ngModelChange)="patchObs({ waterTemperatureC: $event === null || $event === '' ? null : +$event })" />
+            </label>
+            <label class="field"><span>Equipamento usado</span>
+              <input class="input" name="equipment" maxlength="120" list="equipamentos" [ngModel]="obs().equipment" (ngModelChange)="patchObs({ equipment: $event || null })" placeholder="Binóculo, hidrofone, drone…" />
+              <datalist id="equipamentos">@for (item of e.equipment; track item) { <option [value]="item"></option> }</datalist>
             </label>
             <label class="field"><span>Observador (iniciais)</span>
               <input class="input" name="observer" required maxlength="60" [ngModel]="obs().observer" (ngModelChange)="patchObs({ observer: $event })" />
@@ -133,7 +144,10 @@
           @if (obsErrors().length) {
             <ul class="errors" role="alert">@for (err of obsErrors(); track err) { <li>{{ err }}</li> }</ul>
           }
-          <button class="btn" type="submit" [disabled]="saving() || !obs().speciesId">{{ saving() ? 'Salvando…' : 'Salvar avistamento' }}</button>
+          <div class="submit-row">
+            <button class="btn" type="submit" [disabled]="saving() || !obs().speciesId">{{ saving() ? 'Salvando…' : 'Salvar avistamento' }}</button>
+            <small>Fica guardado neste aparelho mesmo sem internet e sobe quando houver sinal.</small>
+          </div>
         </form>
       }
 
@@ -141,6 +155,32 @@
         <div #track class="track" aria-label="Trajeto das observações"></div>
 
         <ol class="log">
+          @for (q of queued(); track q.clientId) {
+            <li class="queued" [class.rejected]="q.state === 'rejected'" [style.--c]="familyOf(q.group).color">
+              <app-silhouette [group]="q.group" class="sil" />
+              <div class="entry">
+                <div class="entry-head">
+                  <strong>{{ q.speciesName }}</strong>
+                  @switch (q.state) {
+                    @case ('sending') { <span class="sync-tag">Enviando…</span> }
+                    @case ('rejected') { <span class="sync-tag bad">Recusado pelo servidor</span> }
+                    @default { <span class="sync-tag">Aguardando sinal</span> }
+                  }
+                </div>
+                <span class="meta mono">{{ fmt.when(q.body.observedAt) }} · {{ fmt.coord(q.body.latitude, q.body.longitude) }}</span>
+                <span class="meta">{{ q.body.individuals }} indivíduo(s){{ q.body.behavior ? ' · ' + q.body.behavior : '' }}{{ q.body.equipment ? ' · ' + q.body.equipment : '' }}</span>
+                @if (q.problems.length) {
+                  <ul class="errors">@for (p of q.problems; track p) { <li>{{ p }}</li> }</ul>
+                }
+                @if (q.state === 'rejected') {
+                  <div class="queued-actions">
+                    <button type="button" class="chip" (click)="retryQueued(q)">Tentar de novo</button>
+                    <button type="button" class="chip" (click)="discardQueued(q)">Descartar</button>
+                  </div>
+                }
+              </div>
+            </li>
+          }
           @for (o of detail.value()?.observations; track o.id) {
             <li [style.--c]="familyOf(o.group).color">
               <app-silhouette [group]="o.group" class="sil" />
@@ -150,12 +190,12 @@
                   <app-iucn-badge [status]="o.status" [compact]="true" />
                 </div>
                 <span class="meta mono">{{ fmt.when(o.observedAt) }} · {{ fmt.coord(o.latitude, o.longitude) }}</span>
-                <span class="meta">{{ o.individuals }} indivíduo(s){{ o.behavior ? ' · ' + o.behavior : '' }}{{ o.waterTemperatureC !== null ? ' · água ' + o.waterTemperatureC + ' °C' : '' }}</span>
+                <span class="meta">{{ o.individuals }} indivíduo(s){{ o.behavior ? ' · ' + o.behavior : '' }}{{ o.equipment ? ' · ' + o.equipment : '' }}{{ o.waterTemperatureC !== null ? ' · água ' + o.waterTemperatureC + ' °C' : '' }}</span>
                 @if (o.notes) { <p>{{ o.notes }}</p> }
               </div>
             </li>
           } @empty {
-            <li class="empty-log">Nenhum avistamento registrado ainda.</li>
+            @if (!queued().length) { <li class="empty-log">Nenhum avistamento registrado ainda.</li> }
           }
         </ol>
       </div>

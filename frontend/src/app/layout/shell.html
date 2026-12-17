@@ -22,6 +22,15 @@
   </nav>
 
   <div class="tools">
+  @if (!sync.online() || sync.pending() || sync.rejected()) {
+    <a class="net" routerLink="/expedicoes" [class.off]="!sync.online()" [class.bad]="sync.rejected() > 0" role="status"
+       [title]="!sync.online() ? 'Sem conexão: os avistamentos ficam guardados neste aparelho' : 'Registros de campo esperando envio'">
+      <i aria-hidden="true"></i>
+      @if (!sync.online()) { <span>Sem sinal</span> } @else if (sync.queue.syncing()) { <span>Enviando</span> }
+      @if (sync.pending()) { <span class="mono">{{ sync.pending() }} na fila</span> }
+      @if (sync.rejected()) { <span class="mono">{{ sync.rejected() }} recusado(s)</span> }
+    </a>
+  }
   <button type="button" class="sonar-btn" (click)="sonar.set(true)" aria-keyshortcuts="Control+K" title="Sonar de busca (Ctrl K)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5" /><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 1a11 11 0 0 1 11 11" /></svg>
     <span class="lbl">Sonar</span><kbd class="mono">Ctrl K</kbd>
