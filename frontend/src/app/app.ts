@@ -1,6 +1,7 @@
 import { ApplicationConfig, ChangeDetectionStrategy, Component, isDevMode, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
+import { demoInterceptor } from './demo/demo-interceptor';
 import { ActivatedRouteSnapshot, Routes, ViewTransitionInfo, provideRouter, withComponentInputBinding, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { Shell } from './layout/shell';
 
@@ -40,7 +41,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
-    provideHttpClient(withFetch()),
+    provideHttpClient(withFetch(), withInterceptors([demoInterceptor])),
     // Guarda o app no aparelho: depois da primeira visita, abre mesmo sem internet (no barco, por exemplo).
     provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' }),
     provideRouter(
