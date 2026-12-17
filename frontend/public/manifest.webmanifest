@@ -1,0 +1,12 @@
+{
+  "name": "Ocean Eye — Marine Intelligence",
+  "short_name": "Ocean Eye",
+  "description": "Monitoramento da vida marinha com registro de avistamentos que funciona sem internet.",
+  "lang": "pt-BR",
+  "start_url": "/expedicoes",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#05202e",
+  "theme_color": "#0b2d45",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
