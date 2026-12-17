@@ -105,6 +105,72 @@ public class ExpeditionApiTests(OceanEyeApiFactory factory) : IClassFixture<Ocea
     }
 
     [Fact]
+    public async Task Field_record_sent_twice_is_saved_once()
+    {
+        var id = await CreateExpedition(DateOnly.FromDateTime(DateTime.UtcNow));
+        var boto = await SpeciesId("Sotalia guianensis");
+        var record = new CreateObservationRequest(boto, DateTimeOffset.UtcNow.AddMinutes(-30), -23.1, -44.2, 2,
+            "Alimentação", null, "AB", null, "Binóculo 7x50", Guid.NewGuid());
+
+        var first = await _client.PostAsJsonAsync($"/api/v1/expeditions/{id}/observations", record, Json);
+        var again = await _client.PostAsJsonAsync($"/api/v1/expeditions/{id}/observations", record, Json);
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal((await first.Content.ReadFromJsonAsync<IdResponse>(Json))!.Id, (await again.Content.ReadFromJsonAsync<IdResponse>(Json))!.Id);
+
+        var detail = await _client.GetFromJsonAsync<ExpeditionDetailDto>($"/api/v1/expeditions/{id}", Json);
+        var saved = Assert.Single(detail!.Observations);
+        Assert.Equal("Binóculo 7x50", saved.Equipment);
+        Assert.Equal(record.ClientId, saved.ClientId);
+        Assert.Single((await _client.GetFromJsonAsync<List<OccurrenceDto>>($"/api/v1/occurrences?source=expedition&speciesId={boto}", Json))!
+            .Where(o => o.DatasetName == "Monitoramento de teste"));
+    }
+
+    [Fact]
+    public async Task Field_record_cannot_be_moved_to_another_expedition()
+    {
+        var first = await CreateExpedition(DateOnly.FromDateTime(DateTime.UtcNow));
+        var second = await CreateExpedition(DateOnly.FromDateTime(DateTime.UtcNow));
+        var orca = await SpeciesId("Orcinus orca");
+        var record = new CreateObservationRequest(orca, DateTimeOffset.UtcNow, -24, -45, 1, null, null, "AB", null, null, Guid.NewGuid());
+
+        await _client.PostAsJsonAsync($"/api/v1/expeditions/{first}/observations", record, Json);
+        var moved = await _client.PostAsJsonAsync($"/api/v1/expeditions/{second}/observations", record, Json);
+
+        Assert.Equal(HttpStatusCode.Conflict, moved.StatusCode);
+    }
+
+    [Fact]
+    public async Task Closed_expedition_still_accepts_field_records_made_before_it_closed()
+    {
+        var id = await CreateExpedition(DateOnly.FromDateTime(DateTime.UtcNow));
+        await _client.PatchAsJsonAsync($"/api/v1/expeditions/{id}/status", new UpdateStatusRequest(ExpeditionStatus.Completed), Json);
+        var orca = await SpeciesId("Orcinus orca");
+
+        var queued = await _client.PostAsJsonAsync($"/api/v1/expeditions/{id}/observations",
+            new CreateObservationRequest(orca, DateTimeOffset.UtcNow.AddMinutes(-10), -24, -45, 1, null, null, "AB", null, null, Guid.NewGuid()), Json);
+
+        Assert.Equal(HttpStatusCode.Created, queued.StatusCode);
+    }
+
+    [Fact]
+    public void Only_field_records_from_inside_the_expedition_dates_get_past_a_closed_expedition()
+    {
+        var expedition = new Expedition
+        {
+            Name = "M", Vessel = "B", Objective = "O", Region = "R", Status = ExpeditionStatus.Completed,
+            StartDate = new DateOnly(2026, 12, 1), EndDate = new DateOnly(2026, 12, 10)
+        };
+        CreateObservationRequest At(DateTimeOffset when, Guid? clientId) => new(1, when, 0, 0, 1, null, null, "AB", null, null, clientId);
+
+        Assert.True(ExpeditionEndpoints.RecordedBeforeClosing(At(new(2026, 12, 9, 15, 0, 0, TimeSpan.Zero), Guid.NewGuid()), expedition));
+        Assert.False(ExpeditionEndpoints.RecordedBeforeClosing(At(new(2026, 12, 11, 15, 0, 0, TimeSpan.Zero), Guid.NewGuid()), expedition));
+        Assert.False(ExpeditionEndpoints.RecordedBeforeClosing(At(new(2026, 11, 30, 15, 0, 0, TimeSpan.Zero), Guid.NewGuid()), expedition));
+        Assert.False(ExpeditionEndpoints.RecordedBeforeClosing(At(new(2026, 12, 9, 15, 0, 0, TimeSpan.Zero), null), expedition));
+    }
+
+    [Fact]
     public async Task Expedition_with_end_before_start_is_rejected()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
