@@ -123,8 +123,8 @@ public class ExpeditionApiTests(OceanEyeApiFactory factory) : IClassFixture<Ocea
         var saved = Assert.Single(detail!.Observations);
         Assert.Equal("Binóculo 7x50", saved.Equipment);
         Assert.Equal(record.ClientId, saved.ClientId);
-        Assert.Single((await _client.GetFromJsonAsync<List<OccurrenceDto>>($"/api/v1/occurrences?source=expedition&speciesId={boto}", Json))!
-            .Where(o => o.DatasetName == "Monitoramento de teste"));
+        Assert.Single((await _client.GetFromJsonAsync<List<OccurrenceDto>>($"/api/v1/occurrences?source=expedition&speciesId={boto}", Json))!,
+            o => o.DatasetName == "Monitoramento de teste");
     }
 
     [Fact]
