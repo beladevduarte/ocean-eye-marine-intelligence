@@ -25,7 +25,7 @@ Hoje essas respostas ficam espalhadas entre portais científicos, planilhas e ca
 | Mapa de biodiversidade | Ocorrências por grupo, espécie e período; camada de concentração em células de 0,5°; busca pela área visível | Reais (OBIS) e de expedição |
 | Catálogo de espécies | 17 espécies da costa brasileira com foto, status IUCN, profundidade registrada e mapa próprio | Reais (OBIS, WoRMS, IUCN, iNaturalist) |
 | Oceanografia | Temperatura da superfície do mar dos últimos 30 dias em seis estações, com anomalia e telemetria | Temperatura real (NOAA); salinidade, oxigênio e turbidez simulados |
-| Expedições | Missões, embarcações e diário de avistamentos, que também entram no mapa | Demonstração, marcadas como tal |
+| Expedições | Missões, embarcações e diário de avistamentos, que também entram no mapa. Funciona sem internet e sincroniza quando o sinal volta | Demonstração, marcadas como tal |
 | Acústica | Espectrograma calculado no navegador e detecção por faixa de frequência num serviço Python | Gravações enviadas por quem usa; exemplos sintéticos |
 | Alertas | Aquecimento acima do limiar de branqueamento, leituras simuladas fora da faixa, espécies ameaçadas registradas recentemente | Derivados dos anteriores |
 
@@ -53,6 +53,20 @@ Outras interações:
 | ![Catálogo de espécies com fotos](docs/screenshots/especies.png) | ![Ficha da baleia-jubarte](docs/screenshots/especie.png) |
 | ![Mapa de biodiversidade](docs/screenshots/mapa.png) | ![Espectrograma de um canto sintético de jubarte](docs/screenshots/acustica.png) |
 | ![Central de expedições](docs/screenshots/expedicoes.png) | ![Oceanografia por estação](docs/screenshots/oceanografia.png) |
+
+## Modo offline em campo
+
+Quem registra avistamentos está num barco, quase sempre sem internet. Por isso o registro de expedição funciona sem conexão:
+
+1. **Grava primeiro no aparelho.** Cada avistamento (espécie, posição, data e hora, indivíduos, comportamento, equipamento usado, observador e notas) vai para o IndexedDB do navegador antes de qualquer envio. Com sinal, sobe na hora; sem sinal, fica na fila da missão, marcado como "Aguardando sinal" no diário e com um ponto vazado no trajeto.
+2. **Envia sozinho quando o sinal volta.** A fila é enviada na ordem em que os registros foram feitos: quando o navegador avisa que a conexão voltou, a cada 20 segundos enquanto houver pendências e sempre que o app abre. A barra do topo mostra "Sem sinal" e quantos registros estão na fila.
+3. **Nunca duplica.** Cada registro leva um `clientId` gerado no aparelho. Se o sinal cair no meio do envio e o mesmo registro chegar duas vezes, a API devolve o que já tinha gravado (`200` em vez de `201`). Um índice único no banco garante isso mesmo com dois envios simultâneos.
+4. **Não insiste no que o servidor recusa.** Sem resposta, tempo esgotado ou erro do servidor: tenta de novo depois. Erro de validação ou missão inexistente: o registro sai da frente da fila, mostra o motivo e espera alguém escolher "Tentar de novo" ou "Descartar". O formulário já confere no aparelho o que a API recusaria, para isso quase não acontecer.
+5. **Missão encerrada em terra.** Se a missão for encerrada enquanto o barco ainda está sem sinal, a API continua aceitando o que foi registrado em campo entre o início e o fim dela.
+6. **O app abre sem internet.** No build de produção, um service worker guarda o app, as fontes, os blocos do mapa já vistos e as fotos das espécies. As telas de expedição guardam a última resposta da API e abrem com ela quando não há conexão.
+7. **GPS do aparelho.** O botão "Usar GPS do aparelho" preenche a posição pelos satélites, sem precisar de rede, e mostra a precisão.
+
+Isso foi testado de ponta a ponta: com a API inacessível, o avistamento ficou na fila e sobreviveu a recarregar a página; quando a API voltou, subiu sozinho em menos de 10 segundos e foi gravado uma vez só. Com o servidor e a API desligados, o app abriu pelo service worker com as missões e o diário guardados.
 
 ## Arquitetura
 
@@ -174,7 +188,10 @@ docker-compose.yml
 - **O recorte é a costa brasileira e 17 espécies.** A área e a lista são configuráveis, mas não foram testadas em escala global.
 - **Status IUCN é da avaliação global**, não das listas nacionais (ICMBio), e muda com o tempo.
 - **A API não tem autenticação de usuários.** Há apenas uma chave para as rotas de escrita.
-- **Sem modo offline.** A interface depende da API estar acessível.
+- **O modo offline cobre o registro de expedições.** Criar missão e mudar o status dela ainda precisam de conexão, e os outros módulos abrem sem internet só com o que já estava guardado no aparelho.
+- **O aparelho precisa ter aberto o app uma vez com internet** antes de sair para o mar, para o service worker e os dados da missão ficarem guardados. O service worker só existe no build de produção.
+- **A fila mora no navegador daquele aparelho.** Apagar os dados do site antes de sincronizar perde os registros pendentes.
+- **A interface ainda não envia a chave de API.** Com `Security__ApiKey` configurada, os envios da fila são recusados e ficam marcados para nova tentativa.
 
 ## Próximos passos
 
