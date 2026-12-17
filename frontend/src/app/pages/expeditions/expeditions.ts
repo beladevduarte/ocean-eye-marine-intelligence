@@ -88,8 +88,9 @@ export class Expeditions {
   protected readonly list = rxResource({ stream: () => this.sync.cached('expeditions', this.api.expeditions()) });
   protected readonly selectedId = signal<number | null>(null);
   protected readonly detail = rxResource({
-    params: () => this.selectedId() ?? this.list.value()?.[0]?.id ?? null,
-    stream: ({ params }) => this.sync.cached(`expedition:${params}`, this.api.expedition(params!)),
+    // undefined, e não null, enquanto a lista carrega: só assim o resource espera em vez de pedir /expeditions/null.
+    params: () => this.selectedId() ?? this.list.value()?.[0]?.id ?? undefined,
+    stream: ({ params }) => this.sync.cached(`expedition:${params}`, this.api.expedition(params)),
   });
   protected readonly species = rxResource({ stream: () => this.sync.cached('species', this.api.species()) });
 
