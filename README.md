@@ -2,7 +2,9 @@
 
 Plataforma de monitoramento oceânico para equipes de pesquisa: mapa de biodiversidade com registros científicos reais, catálogo de espécies com fotos, temperatura do mar por satélite, diário de expedições, análise acústica de gravações de hidrofone e alertas.
 
-> *A marine monitoring platform for research teams: real biodiversity records from OBIS, sea surface temperature from NOAA satellites, species photos from iNaturalist, expedition logging, in-browser spectrograms with experimental call detection, and monitoring alerts.*
+> *A marine monitoring platform for research teams: real biodiversity records from OBIS, sea surface temperature from NOAA satellites, species photos from iNaturalist, expedition logging, in-browser spectrograms with experimental frequency-band detection, and monitoring alerts.*
+
+**Demonstração online:** [beladevduarte.github.io/ocean-eye-marine-intelligence](https://beladevduarte.github.io/ocean-eye-marine-intelligence/). Abre no navegador, sem instalar nada, com os dados reais guardados num retrato recente.
 
 ![Painel: superfície do mar com os módulos boiando na linha d'água](docs/screenshots/painel.png)
 
@@ -115,6 +117,8 @@ Decisões, modelo de dados e fluxo de ingestão estão em [docs/architecture](do
 
 A interface separa três tipos de dado e mostra a origem de cada um: **real** (selo `OBIS` ou `NOAA`), **registrado em campo** (selo `Expedição`) e **simulado** (selo `Simulado`, sempre visível). Um ponto no mapa é um registro histórico, não a posição atual do animal. Detalhes em [docs/data-sources](docs/data-sources/README.md).
 
+O retrato da demonstração online (`frontend/src/demo-data/snapshot.json`) redistribui esses registros do OBIS com o nome do conjunto de dados e da instituição de cada um, como pedem as licenças CC BY. O projeto não tem uso comercial, o que atende também os conjuntos CC BY-NC.
+
 ## Como rodar
 
 ### Tudo com Docker
@@ -152,6 +156,20 @@ uvicorn ocean_acoustics.api:app --port 8000
 ```
 
 Sem o serviço acústico, a tela de acústica continua mostrando o espectrograma (calculado no navegador) e avisa que a detecção está fora do ar.
+
+### Demonstração online (GitHub Pages)
+
+A demonstração roda sem API e sem banco: o build `demo` troca a chamada à API por um backend que roda no próprio navegador (`frontend/src/app/demo`). Ele lê um retrato tirado da API de verdade, com os registros do OBIS e a temperatura da NOAA reais e a telemetria simulada marcada assim, e refaz filtros, mapa de calor, tendências e fichas com as mesmas regras do backend em C#. A detecção acústica usa as mesmas faixas de frequência do serviço em Python, calculada no navegador. As missões e os avistamentos criados lá ficam só no navegador de quem usa, e o modo offline funciona igual: sem conexão, os registros vão para a fila.
+
+Para atualizar o retrato, com a API rodando e a ingestão do OBIS concluída:
+
+```bash
+cd frontend
+node scripts/demo-snapshot.mjs http://localhost:5100
+npx ng build --configuration production,demo
+```
+
+O workflow `demo` publica no GitHub Pages a cada mudança do front na `main`.
 
 ### Testes
 
@@ -198,7 +216,6 @@ docker-compose.yml
 - Gravações reais do catálogo de acústica passiva da NOAA (NCEI) e um classificador treinado em vez das faixas de frequência.
 - Boias reais (PNBoia / GOOS) no lugar da telemetria simulada.
 - Status nacional do ICMBio ao lado do global.
-- Modo offline com service worker e fila de observações para quem está embarcado.
 - Contas por equipe e permissões por expedição.
 - Ingestão agendada com atualização incremental do OBIS.
 

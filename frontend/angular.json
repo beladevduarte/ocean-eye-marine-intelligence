@@ -58,6 +58,27 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "demo": {
+              "baseHref": "/ocean-eye-marine-intelligence/",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/demo/demo-mode.ts",
+                  "with": "src/app/demo/demo-mode.demo.ts"
+                }
+              ],
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "snapshot.json",
+                  "input": "src/demo-data",
+                  "output": "demo-data"
+                }
+              ],
+              "outputPath": "dist/demo"
             }
           },
           "defaultConfiguration": "production"

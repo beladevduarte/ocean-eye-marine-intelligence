@@ -87,6 +87,13 @@
 }
 
 <main id="conteudo" class="content">
+  @if (demo) {
+    <p class="demo-note" role="note">
+      <strong>Demonstração online.</strong> Registros do OBIS e temperatura da NOAA reais, guardados num retrato recente; salinidade, oxigênio e turbidez são simulados.
+      Missões e avistamentos que você criar ficam só neste navegador.
+      <a href="https://github.com/beladevduarte/ocean-eye-marine-intelligence" target="_blank" rel="noopener">Código no GitHub</a>
+    </p>
+  }
   <router-outlet />
 </main>
 

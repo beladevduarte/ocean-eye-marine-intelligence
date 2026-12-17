@@ -369,3 +369,19 @@ nav {
   &.off i { background: transparent; border: 2px solid currentColor; }
   &.bad { border-color: rgba(236, 70, 71, 0.55); background: rgba(236, 70, 71, 0.1); color: #ff8f8f; }
 }
+
+/* Aviso da demonstração online (build demo). Fundo sólido para o texto não ficar sobre o mar animado. */
+.demo-note {
+  margin: 0 auto 14px;
+  max-width: 1180px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(127, 214, 194, 0.35);
+  background: rgba(3, 22, 36, 0.92);
+  color: var(--text-2);
+  font-size: 0.82rem;
+  line-height: 1.5;
+
+  strong { color: var(--text); }
+  a { color: var(--accent); margin-left: 4px; }
+}
