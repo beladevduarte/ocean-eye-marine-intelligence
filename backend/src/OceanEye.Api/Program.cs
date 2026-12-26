@@ -1,4 +1,7 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OceanEye.Api.Data;
 using OceanEye.Api.Features.Acoustics;
@@ -66,7 +69,8 @@ builder.Services
     });
 
 builder.Services.ConfigureHttpJsonOptions(o =>
-    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(
+        System.Text.Json.JsonNamingPolicy.CamelCase, allowIntegerValues: false)));
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
@@ -75,7 +79,19 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(policy => policy
 
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddDbContextCheck<OceanEyeDbContext>("banco");
+
+// Cada análise acústica ocupa CPU e até 25 MB. O teto vale para a API inteira, não por pessoa.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddConcurrencyLimiter(AcousticEndpoints.LimiterPolicy, limiter =>
+    {
+        limiter.PermitLimit = 2;
+        limiter.QueueLimit = 4;
+        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+    });
+});
 
 var app = builder.Build();
 
@@ -89,9 +105,12 @@ if (app.Configuration.GetValue("Demo:SeedExpeditions", true))
 
 app.UseExceptionHandler();
 app.UseCors();
+app.UseRateLimiter();
 
 app.MapOpenApi();
 app.MapScalarApiReference("/docs", o => o.WithTitle("Ocean Eye API"));
+// live: o processo responde. health: além disso, o banco responde.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health");
 
 var api = app.MapGroup("/api/v1");

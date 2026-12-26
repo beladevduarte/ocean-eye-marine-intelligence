@@ -181,7 +181,9 @@ cd data-science/acoustic-monitoring && pytest
 
 ### Escrita na API
 
-`POST /api/v1/expeditions` e `POST /api/v1/expeditions/{id}/observations` ficam abertos em desenvolvimento. Com `Security__ApiKey` configurada, exigem o cabeçalho `X-Api-Key`.
+Criar missão, mudar o status, registrar avistamento e disparar a ingestão do OBIS ficam abertos em desenvolvimento. Com `Security__ApiKey` configurada, todas essas rotas exigem o cabeçalho `X-Api-Key`. A tela de expedições pede a chave quando a API a exige, guarda no aparelho e envia o que estava na fila.
+
+A análise acústica atende duas gravações por vez, com mais quatro em espera; acima disso responde `429`. `/health` confere o banco e `/health/live`, só o processo.
 
 ## Estrutura
 
@@ -209,7 +211,7 @@ docker-compose.yml
 - **O modo offline cobre o registro de expedições.** Criar missão e mudar o status dela ainda precisam de conexão, e os outros módulos abrem sem internet só com o que já estava guardado no aparelho.
 - **O aparelho precisa ter aberto o app uma vez com internet** antes de sair para o mar, para o service worker e os dados da missão ficarem guardados. O service worker só existe no build de produção.
 - **A fila mora no navegador daquele aparelho.** Apagar os dados do site antes de sincronizar perde os registros pendentes.
-- **A interface ainda não envia a chave de API.** Com `Security__ApiKey` configurada, os envios da fila são recusados e ficam marcados para nova tentativa.
+- **A chave de escrita é da equipe, não da pessoa.** Ela fica no armazenamento do navegador de cada aparelho, e trocá-la exige informar a nova em todos.
 
 ## Próximos passos
 
