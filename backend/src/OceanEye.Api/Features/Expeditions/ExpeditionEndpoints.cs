@@ -41,7 +41,7 @@ public record CreateObservationRequest(
     string? Equipment = null,
     Guid? ClientId = null);
 
-public record UpdateStatusRequest(ExpeditionStatus Status);
+public record UpdateStatusRequest(ExpeditionStatus? Status);
 
 public static class ExpeditionEndpoints
 {
@@ -121,11 +121,14 @@ public static class ExpeditionEndpoints
 
     private static async Task<IResult> UpdateStatusAsync(int id, UpdateStatusRequest request, OceanEyeDbContext db, TimeProvider clock, CancellationToken ct)
     {
+        if (request.Status is not { } status)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["Use planned, active ou completed."] });
+
         var expedition = await db.Expeditions.FirstOrDefaultAsync(e => e.Id == id, ct);
         if (expedition is null) return Results.NotFound();
 
-        expedition.Status = request.Status;
-        if (request.Status == ExpeditionStatus.Completed && expedition.EndDate is null)
+        expedition.Status = status;
+        if (status == ExpeditionStatus.Completed && expedition.EndDate is null)
             expedition.EndDate = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 
         await db.SaveChangesAsync(ct);
@@ -149,6 +152,10 @@ public static class ExpeditionEndpoints
             errors["status"] = ["A missão já foi encerrada."];
         if (request.Equipment is { Length: > 120 })
             errors["equipment"] = ["Equipamento com até 120 caracteres."];
+        if (request.Behavior is { Length: > 200 })
+            errors["behavior"] = ["Comportamento com até 200 caracteres."];
+        if (request.Notes is { Length: > 2000 })
+            errors["notes"] = ["Notas com até 2.000 caracteres."];
         if (request.Latitude is < -90 or > 90 || request.Longitude is < -180 or > 180)
             errors["location"] = ["Latitude entre -90 e 90, longitude entre -180 e 180."];
         if (request.Individuals is < 1 or > 10_000)
@@ -168,7 +175,8 @@ public static class ExpeditionEndpoints
         {
             ExpeditionId = id,
             SpeciesId = request.SpeciesId,
-            ObservedAt = request.ObservedAt,
+            // O PostgreSQL só aceita data com fuso em UTC; quem chama a API pode mandar o fuso local.
+            ObservedAt = request.ObservedAt.ToUniversalTime(),
             Location = location,
             Individuals = request.Individuals,
             Behavior = request.Behavior?.Trim(),
@@ -213,8 +221,13 @@ public static class ExpeditionEndpoints
     internal static bool RecordedBeforeClosing(CreateObservationRequest request, Expedition expedition) =>
         request.ClientId is not null
         && expedition.EndDate is { } end
-        && DateOnly.FromDateTime(request.ObservedAt.UtcDateTime) <= end
-        && DateOnly.FromDateTime(request.ObservedAt.UtcDateTime) >= expedition.StartDate;
+        && LocalDate(request) <= end
+        && LocalDate(request) >= expedition.StartDate;
+
+    /// <summary>Dia no lugar do avistamento, pelo fuso náutico (15° de longitude por hora).
+    /// Em UTC, a noite do último dia no Brasil já cairia no dia seguinte.</summary>
+    private static DateOnly LocalDate(CreateObservationRequest request) =>
+        DateOnly.FromDateTime(request.ObservedAt.UtcDateTime.AddHours(Math.Round(request.Longitude / 15)));
 
     /// <summary>Observação de campo vira ocorrência com origem "expedition", para o mapa e os indicadores.</summary>
     internal static Occurrence ToOccurrence(Observation o, Expedition e) => new()

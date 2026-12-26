@@ -2,6 +2,7 @@ namespace OceanEye.Api.Features.Acoustics;
 
 public static class AcousticEndpoints
 {
+    public const string LimiterPolicy = "acustica";
     public const long MaxBytes = 25 * 1024 * 1024;
 
     public static RouteGroupBuilder MapAcousticEndpoints(this RouteGroupBuilder api)
@@ -10,6 +11,7 @@ public static class AcousticEndpoints
             .WithTags("Acústica")
             .WithSummary("Espectrograma e detecção experimental de vocalizações em um arquivo WAV")
             .DisableAntiforgery()
+            .RequireRateLimiting(LimiterPolicy)
             .Accepts<IFormFile>("multipart/form-data");
 
         return api;

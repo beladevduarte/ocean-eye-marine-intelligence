@@ -33,7 +33,7 @@ describe('outcomeOf', () => {
   });
 
   it('não insiste quando o servidor recusa o conteúdo', () => {
-    for (const status of [400, 401, 404, 409, 422]) expect(outcomeOf(new HttpErrorResponse({ status }))).toBe('rejected');
+    for (const status of [400, 404, 409, 422]) expect(outcomeOf(new HttpErrorResponse({ status }))).toBe('rejected');
   });
 
   it('explica a recusa com as mensagens da API', () => {
@@ -119,6 +119,21 @@ describe('FieldQueue', () => {
     expect(queue.items()[0].attempts).toBe(1);
 
     await queue.discard('ruim');
+    expect(queue.items()).toEqual([]);
+  });
+
+  it('sem a chave da API o registro continua na fila, sem ser recusado', async () => {
+    let authorized = false;
+    const queue = new FieldQueue(memoryStore(), async () => {
+      if (!authorized) throw new HttpErrorResponse({ status: 401 });
+    });
+
+    await queue.add(record('x'));
+    await queue.flush();
+    expect(queue.items()[0]).toMatchObject({ state: 'pending', attempts: 1 });
+
+    authorized = true;
+    await queue.flush();
     expect(queue.items()).toEqual([]);
   });
 

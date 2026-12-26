@@ -31,11 +31,12 @@ export type Outcome = 'saved' | 'retry' | 'rejected';
 
 /**
  * Sem resposta, tempo esgotado, limite de requisições ou erro do servidor: tenta de novo depois.
+ * Falta de chave também espera na fila: o registro está certo, quem precisa mudar é o aparelho.
  * Erro de validação, missão inexistente ou conflito: não adianta repetir, precisa de alguém olhar.
  */
 export function outcomeOf(error: unknown): Exclude<Outcome, 'saved'> {
   if (!(error instanceof HttpErrorResponse)) return 'retry';
-  if (error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500) return 'retry';
+  if (error.status === 0 || error.status === 401 || error.status === 408 || error.status === 429 || error.status >= 500) return 'retry';
   return 'rejected';
 }
 

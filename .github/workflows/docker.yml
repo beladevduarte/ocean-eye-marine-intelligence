@@ -26,6 +26,20 @@ jobs:
           done
           curl -sf http://localhost:8080/api/v1/species | head -c 200
           curl -sf http://localhost:8080/ | grep -q "<app-root>"
+          curl -sf -D - -o /dev/null http://localhost:8080/ | grep -qi '^content-security-policy:'
+          curl -sf -D - -o /dev/null http://localhost:8080/ngsw-worker.js | grep -qi '^cache-control: no-cache'
+      - name: Grava e lê um avistamento no PostGIS
+        run: |
+          api=http://localhost:8080/api/v1
+          post() { curl -s -o /tmp/body -w '%{http_code}' -H 'Content-Type: application/json' "$@"; }
+          test "$(post -d '{"name":"Teste do CI","vessel":"Barco","region":"Ilhabela","objective":"Conferir a gravação","startDate":"2026-01-10"}' $api/expeditions)" = 201
+          id=$(sed -E 's/.*"id":([0-9]+).*/\1/' /tmp/body)
+          obs='{"speciesId":1,"observedAt":"2026-01-10T21:30:00-03:00","latitude":-24,"longitude":-45,"individuals":2,"observer":"CI","clientId":"6f1c2f0e-8d0b-4b53-9a57-0a4d3e1f7c11"}'
+          # Fuso local, reenvio do mesmo registro e status desconhecido: três casos que o banco em memória não mostra.
+          test "$(post -d "$obs" $api/expeditions/$id/observations)" = 201
+          test "$(post -d "$obs" $api/expeditions/$id/observations)" = 200
+          test "$(post -X PATCH -d '{"status":99}' $api/expeditions/$id/status)" = 400
+          curl -sf $api/expeditions/$id | grep -q '2026-01-11T00:30:00'
       - if: failure()
         run: docker compose logs --tail 80
       - if: always()

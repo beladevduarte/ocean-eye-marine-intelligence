@@ -168,6 +168,9 @@ public class ExpeditionApiTests(OceanEyeApiFactory factory) : IClassFixture<Ocea
         Assert.False(ExpeditionEndpoints.RecordedBeforeClosing(At(new(2026, 12, 11, 15, 0, 0, TimeSpan.Zero), Guid.NewGuid()), expedition));
         Assert.False(ExpeditionEndpoints.RecordedBeforeClosing(At(new(2026, 11, 30, 15, 0, 0, TimeSpan.Zero), Guid.NewGuid()), expedition));
         Assert.False(ExpeditionEndpoints.RecordedBeforeClosing(At(new(2026, 12, 9, 15, 0, 0, TimeSpan.Zero), null), expedition));
+        // 22h do último dia no Brasil já é dia 11 em UTC, e mesmo assim é da missão.
+        Assert.True(ExpeditionEndpoints.RecordedBeforeClosing(
+            At(new(2026, 12, 11, 1, 0, 0, TimeSpan.Zero), Guid.NewGuid()) with { Longitude = -45 }, expedition));
     }
 
     [Fact]
@@ -178,6 +181,54 @@ public class ExpeditionApiTests(OceanEyeApiFactory factory) : IClassFixture<Ocea
             new CreateExpeditionRequest("Missão", "Barco", "Região", "Objetivo da missão", today, today.AddDays(-1), null), Json);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Unknown_status_is_rejected_and_the_list_keeps_working()
+    {
+        var id = await CreateExpedition(DateOnly.FromDateTime(DateTime.UtcNow));
+
+        foreach (var body in new[] { """{"status":99}""", """{"status":"voando"}""", "{}" })
+        {
+            using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+            var response = await _client.PatchAsync($"/api/v1/expeditions/{id}/status", content);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/v1/expeditions")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Long_text_is_a_validation_error_not_a_server_error()
+    {
+        var id = await CreateExpedition(DateOnly.FromDateTime(DateTime.UtcNow));
+        var orca = await SpeciesId("Orcinus orca");
+
+        var response = await _client.PostAsJsonAsync($"/api/v1/expeditions/{id}/observations",
+            new CreateObservationRequest(orca, DateTimeOffset.UtcNow, -24, -45, 1,
+                new string('c', 201), new string('n', 2001), "AB", null, null, Guid.NewGuid()), Json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("behavior", body);
+        Assert.Contains("notes", body);
+    }
+
+    [Fact]
+    public async Task Observation_time_is_stored_in_utc()
+    {
+        var id = await CreateExpedition(DateOnly.FromDateTime(DateTime.UtcNow));
+        var orca = await SpeciesId("Orcinus orca");
+        var local = DateTimeOffset.UtcNow.AddMinutes(-5).ToOffset(TimeSpan.FromHours(-3));
+
+        var response = await _client.PostAsJsonAsync($"/api/v1/expeditions/{id}/observations",
+            new CreateObservationRequest(orca, local, -24, -45, 1, null, null, "AB", null), Json);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var detail = await _client.GetFromJsonAsync<ExpeditionDetailDto>($"/api/v1/expeditions/{id}", Json);
+        var saved = Assert.Single(detail!.Observations);
+        Assert.Equal(TimeSpan.Zero, saved.ObservedAt.Offset);
+        Assert.Equal(local.UtcDateTime, saved.ObservedAt.UtcDateTime);
     }
 
     [Fact]
@@ -238,5 +289,15 @@ public class ApiKeyTests(SecuredApiFactory factory) : IClassFixture<SecuredApiFa
         client.DefaultRequestHeaders.Add(ApiKeyFilter.Header, SecuredApiFactory.Key);
         var allowed = await client.PostAsJsonAsync("/api/v1/expeditions", request, OceanEyeApiFactory.Json);
         Assert.Equal(HttpStatusCode.Created, allowed.StatusCode);
+    }
+
+    [Fact]
+    public async Task Ingestion_also_requires_the_key()
+    {
+        var client = factory.CreateClient();
+
+        var denied = await client.PostAsJsonAsync("/api/v1/ingestion/obis", new { speciesIds = new[] { 1 } });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
     }
 }

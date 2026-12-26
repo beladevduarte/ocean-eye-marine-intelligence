@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OceanEye.Api.Data;
+using OceanEye.Api.Features.Expeditions;
 
 namespace OceanEye.Api.Features.Ingestion;
 
@@ -11,7 +12,7 @@ public static class IngestionEndpoints
     {
         var group = api.MapGroup("/ingestion").WithTags("Ingestão");
 
-        group.MapPost("/obis", IngestAsync)
+        group.MapPost("/obis", IngestAsync).AddEndpointFilter<ApiKeyFilter>()
             .WithSummary("Busca registros no OBIS e grava os novos. Pode ser repetido sem duplicar dados.");
 
         group.MapGet("/runs", (IngestionLog log) => Results.Ok(log.Recent()))

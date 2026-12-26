@@ -14,6 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { OceanEyeApi } from '../../core/api.service';
+import { AccessKey } from '../../core/access-key';
 import { FieldSync, QueuedObservation, newClientId } from '../../core/field-sync';
 import { formatCoordinate, formatNumber } from '../../core/format';
 import { ExpeditionStatus, NewExpedition, NewObservation, ObservationRecord } from '../../core/models';
@@ -43,7 +44,7 @@ export function problemMessages(error: unknown): string[] {
 }
 
 /** Checagem no aparelho antes de guardar: o servidor valida de novo, mas sem sinal a resposta demoraria horas. */
-export function localProblems(o: Pick<NewObservation, 'speciesId' | 'latitude' | 'longitude' | 'individuals' | 'observer' | 'waterTemperatureC' | 'equipment'>, localTime: string, now = new Date()): string[] {
+export function localProblems(o: Pick<NewObservation, 'speciesId' | 'latitude' | 'longitude' | 'individuals' | 'observer' | 'waterTemperatureC' | 'equipment'> & Partial<Pick<NewObservation, 'behavior' | 'notes'>>, localTime: string, now = new Date()): string[] {
   const problems: string[] = [];
   if (!o.speciesId) problems.push('Escolha a espécie.');
   const when = new Date(localTime);
@@ -55,6 +56,8 @@ export function localProblems(o: Pick<NewObservation, 'speciesId' | 'latitude' |
   if (!o.observer.trim() || o.observer.length > 60) problems.push('Informe quem observou (até 60 caracteres).');
   if (o.waterTemperatureC !== null && (o.waterTemperatureC < -3 || o.waterTemperatureC > 40)) problems.push('Temperatura da água fora do intervalo físico (-3 a 40 °C).');
   if ((o.equipment ?? '').length > 120) problems.push('Equipamento com até 120 caracteres.');
+  if ((o.behavior ?? '').length > 200) problems.push('Comportamento com até 200 caracteres.');
+  if ((o.notes ?? '').length > 2000) problems.push('Notas com até 2.000 caracteres.');
   return problems;
 }
 
@@ -83,6 +86,7 @@ export class Expeditions {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly sync = inject(FieldSync);
+  protected readonly access = inject(AccessKey);
 
   // Leituras passam pelo cache do aparelho: sem sinal, a tela abre com o último dado recebido.
   protected readonly list = rxResource({ stream: () => this.sync.cached('expeditions', this.api.expeditions()) });
@@ -234,6 +238,13 @@ export class Expeditions {
     }
   }
 
+  /** Guarda a chave e já tenta enviar o que estava esperando por ela. */
+  protected saveKey(key: string): void {
+    this.access.save(key);
+    this.draftErrors.set([]);
+    void this.sync.queue.flush();
+  }
+
   protected saveExpedition(): void {
     const { equipmentText, ...body } = this.draft();
     const equipment = equipmentText.split(',').map((x) => x.trim()).filter(Boolean);
@@ -281,7 +292,7 @@ export class Expeditions {
       vessel: '',
       region: '',
       objective: '',
-      startDate: new Date().toISOString().slice(0, 10),
+      startDate: localInputValue(new Date()).slice(0, 10),
       endDate: null,
       equipment: [],
       equipmentText: '',

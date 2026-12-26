@@ -7,6 +7,19 @@
   <button type="button" class="btn" (click)="creating.set(!creating())">{{ creating() ? 'Cancelar' : '+ Nova missão' }}</button>
 </header>
 
+@if (access.required()) {
+  <form class="panel create" (submit)="$event.preventDefault(); saveKey(key.value)">
+    <h2>Chave de acesso</h2>
+    <p>Este servidor só grava com uma chave. Os avistamentos continuam guardados neste aparelho e sobem depois que ela for informada.</p>
+    <div class="form-grid">
+      <label class="field wide"><span>Chave da equipe</span>
+        <input #key class="input" type="password" name="api-key" required autocomplete="off" />
+      </label>
+    </div>
+    <button class="btn" type="submit">Salvar neste aparelho</button>
+  </form>
+}
+
 @if (creating()) {
   <form class="panel create" (ngSubmit)="saveExpedition()">
     <h2>Nova missão</h2>
@@ -125,7 +138,7 @@
               <div #picker class="picker"></div>
             </div>
             <label class="field"><span>Comportamento</span>
-              <input class="input" name="behavior" [ngModel]="obs().behavior" (ngModelChange)="patchObs({ behavior: $event || null })" placeholder="Alimentação, deslocamento…" />
+              <input class="input" name="behavior" maxlength="200" [ngModel]="obs().behavior" (ngModelChange)="patchObs({ behavior: $event || null })" placeholder="Alimentação, deslocamento…" />
             </label>
             <label class="field"><span>Temperatura da água (°C)</span>
               <input class="input mono" type="number" step="0.1" name="temp" [ngModel]="obs().waterTemperatureC" (ngModelChange)="patchObs({ waterTemperatureC: $event === null || $event === '' ? null : +$event })" />
@@ -138,7 +151,7 @@
               <input class="input" name="observer" required maxlength="60" [ngModel]="obs().observer" (ngModelChange)="patchObs({ observer: $event })" />
             </label>
             <label class="field wide"><span>Notas</span>
-              <textarea class="input" name="notes" rows="2" [ngModel]="obs().notes" (ngModelChange)="patchObs({ notes: $event || null })"></textarea>
+              <textarea class="input" name="notes" rows="2" maxlength="2000" [ngModel]="obs().notes" (ngModelChange)="patchObs({ notes: $event || null })"></textarea>
             </label>
           </div>
           @if (obsErrors().length) {
