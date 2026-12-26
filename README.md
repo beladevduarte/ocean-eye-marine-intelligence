@@ -223,4 +223,4 @@ docker-compose.yml
 
 ## Licença
 
-Código sob licença MIT. Os dados de terceiros seguem as licenças das fontes, descritas acima e em [docs/data-sources](docs/data-sources/README.md). As fotos pertencem aos autores indicados em cada imagem.
+Todos os direitos reservados. O código está público para leitura e avaliação; para reutilizar, peça autorização. Veja o arquivo [LICENSE](LICENSE). Os dados de terceiros seguem as licenças das fontes, descritas acima e em [docs/data-sources](docs/data-sources/README.md). As fotos pertencem aos autores indicados em cada imagem.
