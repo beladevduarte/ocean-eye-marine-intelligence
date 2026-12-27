@@ -30,14 +30,14 @@ services:
       Acoustics__BaseUrl: http://acoustic:8000/
       Obis__IngestOnStartup: "true"
     ports:
-      - "5100:8080"
+      - "127.0.0.1:5100:8080"
 
   web:
     build: ./frontend
     depends_on:
       - api
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
 
 volumes:
   pgdata:
