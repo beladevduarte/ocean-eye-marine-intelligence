@@ -197,6 +197,7 @@ nav {
   position: relative;
   z-index: 1;
   max-width: 1360px;
+  min-height: 100vh;
   margin: 0 auto;
   padding: calc(var(--topbar) + 24px) 32px 40px calc(var(--rail) + 40px);
 }

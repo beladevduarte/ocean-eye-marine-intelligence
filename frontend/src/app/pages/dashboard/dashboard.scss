@@ -164,7 +164,7 @@
   background: var(--neutral);
   color: #071a22;
 
-  .critical & { background: var(--critical); color: #fff; }
+  .critical & { background: var(--critical); color: #1c0203; }
   .warning & { background: var(--warning); color: #241500; }
 }
 
